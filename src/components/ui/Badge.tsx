@@ -4,11 +4,16 @@ import { cn } from "@/lib/utils";
 type Tone = "neutral" | "amber" | "emerald" | "rose" | "sky";
 
 const TONE_MAP: Record<Tone, string> = {
-  neutral: "bg-[#18181B] text-zinc-300 border-[#27272A]",
-  amber: "bg-amber-500/10 text-amber-300 border-amber-500/25",
-  emerald: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
-  rose: "bg-rose-500/10 text-rose-300 border-rose-500/25",
-  sky: "bg-sky-500/10 text-sky-300 border-sky-500/25",
+  neutral:
+    "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-[#0F1618] dark:text-zinc-300 dark:border-[#1B2C31]",
+  amber:
+    "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-[#0E2F36] dark:text-[#9AD8E0] dark:border-[#1B4B55]",
+  emerald:
+    "bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-[#0D3840] dark:text-[#8CD2DC] dark:border-[#1D5B67]",
+  rose:
+    "bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-[#131E22] dark:text-zinc-300 dark:border-[#1B2C31]",
+  sky:
+    "bg-sky-50 text-sky-700 border-sky-200 dark:bg-[#11424C] dark:text-[#B5E8EE] dark:border-[#1F6472]",
 };
 
 export function Badge({

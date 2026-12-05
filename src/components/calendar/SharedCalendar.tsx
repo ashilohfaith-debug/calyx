@@ -21,9 +21,24 @@ import {
 import { useCalyx } from "@/lib/store/calyx-store";
 import type { Milestone } from "@/types/calyx";
 
-type CalendarView = "month" | "week" | "agenda";
+type CalendarView = "year" | "month" | "week" | "agenda";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAY_INITIALS = ["S", "M", "T", "W", "T", "F", "S"];
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 function toDateOnly(year: number, monthIndex: number, day: number): string {
   const dt = new Date(Date.UTC(year, monthIndex, day, 12, 0, 0));
@@ -128,14 +143,45 @@ export function SharedCalendar() {
     [milestones]
   );
 
-  const monthLabel = new Intl.DateTimeFormat("en-US", {
-    timeZone: "UTC",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(Date.UTC(cursor.year, cursor.month, 1, 12)));
+  const headerLabel =
+    view === "year"
+      ? String(cursor.year)
+      : new Intl.DateTimeFormat("en-US", {
+          timeZone: "UTC",
+          month: "long",
+          year: "numeric",
+        }).format(new Date(Date.UTC(cursor.year, cursor.month, 1, 12)));
+
+  const yearMonths = useMemo(() => {
+    return Array.from({ length: 12 }, (_, monthIndex) => {
+      const firstOfMonth = new Date(Date.UTC(cursor.year, monthIndex, 1, 12));
+      const startWeekday = firstOfMonth.getUTCDay();
+      const daysInMonth = new Date(
+        Date.UTC(cursor.year, monthIndex + 1, 0, 12)
+      ).getUTCDate();
+      const blanks = Array.from({ length: startWeekday }, () => null);
+      const days = Array.from({ length: daysInMonth }, (_, i) => {
+        const dayNum = i + 1;
+        return {
+          dayNum,
+          dateStr: toDateOnly(cursor.year, monthIndex, dayNum),
+        };
+      });
+      return {
+        monthIndex,
+        name: MONTH_NAMES[monthIndex],
+        cells: [...blanks, ...days],
+      };
+    });
+  }, [cursor.year]);
 
   const navigate = (dir: -1 | 1) => {
-    if (view === "week") {
+    if (view === "year") {
+      setCursor((prev) => ({
+        ...prev,
+        year: prev.year + dir,
+      }));
+    } else if (view === "week") {
       const dt = new Date(
         Date.UTC(cursor.year, cursor.month, cursor.day + dir * 7, 12)
       );
@@ -169,44 +215,44 @@ export function SharedCalendar() {
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl p-3 bg-gradient-to-r from-[#7AD5DF] via-[#98C3EA] to-[#ADA4EC] text-white shadow-sm dark:bg-none dark:bg-[#070B0C] dark:border dark:border-[#142024]">
         <div className="flex items-center gap-2">
-          <div className="inline-flex items-center rounded-lg border border-[#27272A] bg-[#17171A] p-0.5">
+          <div className="inline-flex items-center rounded-lg bg-white/25 backdrop-blur-sm p-0.5 dark:border dark:border-[#1B2C31] dark:bg-[#0D1518]">
             <button
               onClick={() => navigate(-1)}
               aria-label="Previous"
-              className="rounded-md p-1.5 text-zinc-400 hover:bg-[#222226] hover:text-zinc-100 cursor-pointer"
+              className="rounded-md p-1.5 text-white/95 hover:bg-white/20 hover:text-white dark:text-zinc-400 dark:hover:bg-[#142226] dark:hover:text-[#9AD8E0] cursor-pointer"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
             <button
               onClick={goToday}
-              className="px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:text-white cursor-pointer"
+              className="px-2.5 py-1 text-[11px] font-medium text-white hover:bg-white/20 rounded-md dark:text-[#7EC6D0] dark:hover:bg-[#142226] cursor-pointer"
             >
               Today
             </button>
             <button
               onClick={() => navigate(1)}
               aria-label="Next"
-              className="rounded-md p-1.5 text-zinc-400 hover:bg-[#222226] hover:text-zinc-100 cursor-pointer"
+              className="rounded-md p-1.5 text-white/95 hover:bg-white/20 hover:text-white dark:text-zinc-400 dark:hover:bg-[#142226] dark:hover:text-[#9AD8E0] cursor-pointer"
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
-          <h2 className="text-sm font-semibold tracking-tight text-zinc-100 ml-1">
-            {monthLabel}
+          <h2 className="text-sm font-semibold tracking-tight text-white dark:text-[#5BB5C0] ml-1">
+            {headerLabel}
           </h2>
         </div>
 
-        <div className="inline-flex items-center rounded-lg border border-[#27272A] bg-[#17171A] p-0.5 self-start sm:self-auto">
-          {(["month", "week", "agenda"] as CalendarView[]).map((v) => (
+        <div className="inline-flex items-center rounded-lg bg-white/25 backdrop-blur-sm p-0.5 self-start sm:self-auto dark:border dark:border-[#1B2C31] dark:bg-[#0D1518]">
+          {(["year", "month", "week", "agenda"] as CalendarView[]).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
               className={`rounded-md px-3 py-1 text-[11px] font-medium capitalize transition-colors cursor-pointer ${
                 view === v
-                  ? "bg-amber-500 text-zinc-950 font-semibold"
-                  : "text-zinc-400 hover:text-zinc-100"
+                  ? "bg-white text-[#5B87C7] font-semibold shadow-sm dark:bg-[#134E5E] dark:text-white"
+                  : "text-white/90 hover:text-white dark:text-zinc-400 dark:hover:text-[#9AD8E0]"
               }`}
             >
               {v}
@@ -215,14 +261,92 @@ export function SharedCalendar() {
         </div>
       </div>
 
+      {/* Year View */}
+      {view === "year" && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {yearMonths.map((m) => (
+            <div
+              key={m.monthIndex}
+              className="rounded-xl border border-zinc-200 bg-white p-3.5 dark:border-[#162226] dark:bg-[#070B0C]"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setCursor({ year: cursor.year, month: m.monthIndex, day: 1 });
+                  setView("month");
+                }}
+                className="mb-2.5 flex w-full items-center justify-between text-left text-xs font-semibold text-zinc-900 hover:text-sky-600 dark:text-cyan-400 dark:hover:text-cyan-300 cursor-pointer"
+              >
+                <span>{m.name}</span>
+                <span className="font-mono text-[10px] font-normal text-zinc-400 dark:text-zinc-500">
+                  {cursor.year}
+                </span>
+              </button>
+              <div className="grid grid-cols-7 gap-1 mb-1">
+                {WEEKDAY_INITIALS.map((w, idx) => (
+                  <span
+                    key={idx}
+                    className="text-center font-mono text-[9px] font-medium text-zinc-400 dark:text-zinc-500"
+                  >
+                    {w}
+                  </span>
+                ))}
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {m.cells.map((cell, idx) => {
+                  if (!cell) {
+                    return <span key={`blank-${idx}`} className="h-6" />;
+                  }
+                  const dayEvents = eventsByDate.get(cell.dateStr) ?? [];
+                  const isToday = cell.dateStr === todayStr;
+                  const hasEvents = dayEvents.length > 0;
+                  return (
+                    <button
+                      key={cell.dateStr}
+                      type="button"
+                      title={
+                        hasEvents
+                          ? dayEvents.map((e) => e.title).join(", ")
+                          : cell.dateStr
+                      }
+                      onClick={() => {
+                        if (hasEvents) {
+                          setSelected(dayEvents[0]);
+                        } else {
+                          setCursor({
+                            year: cursor.year,
+                            month: m.monthIndex,
+                            day: cell.dayNum,
+                          });
+                          setView("month");
+                        }
+                      }}
+                      className={`relative flex h-6 items-center justify-center rounded-full text-[10px] font-mono transition-colors cursor-pointer ${
+                        isToday
+                          ? "bg-gradient-to-br from-[#7AD5DF] to-[#ADA4EC] text-white font-semibold shadow-sm dark:bg-none dark:bg-white dark:text-black"
+                          : hasEvents
+                          ? "bg-sky-50 text-sky-700 font-semibold border border-sky-200 hover:bg-sky-100 dark:bg-[#0D3840] dark:text-[#9AD8E0] dark:border-[#1B535E] dark:hover:bg-[#134E5E]"
+                          : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-[#101A1D]"
+                      }`}
+                    >
+                      {cell.dayNum}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Month View */}
       {view === "month" && (
-        <div className="overflow-hidden rounded-xl border border-[#222226] bg-[#0E0E10]">
-          <div className="grid grid-cols-7 border-b border-[#222226] bg-[#141417]">
+        <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-[#162226] dark:bg-[#06090A]">
+          <div className="grid grid-cols-7 border-b border-zinc-200 bg-zinc-50 dark:border-[#162226] dark:bg-[#0A1012]">
             {WEEKDAYS.map((day) => (
               <div
                 key={day}
-                className="px-2 py-2 text-center font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-500"
+                className="px-2 py-2 text-center font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-cyan-400/80"
               >
                 {day}
               </div>
@@ -232,19 +356,28 @@ export function SharedCalendar() {
             {monthCells.map((cell, idx) => {
               const dayEvents = eventsByDate.get(cell.dateStr) ?? [];
               const isToday = cell.dateStr === todayStr;
+              const hasEvents = dayEvents.length > 0;
               return (
                 <div
                   key={`${cell.dateStr}-${idx}`}
-                  className={`min-h-[96px] border-b border-r border-[#1E1E22] p-1.5 transition-colors ${
-                    cell.inMonth ? "bg-[#111113]" : "bg-[#0C0C0E] opacity-50"
-                  } ${isToday ? "ring-1 ring-inset ring-amber-500/50 bg-amber-500/[0.03]" : ""}`}
+                  className={`min-h-[96px] border-b border-r border-zinc-200 dark:border-[#121D20] p-1.5 transition-colors ${
+                    cell.inMonth
+                      ? "bg-white dark:bg-[#06090A]"
+                      : "bg-zinc-50/70 opacity-60 dark:bg-[#040607] dark:opacity-45"
+                  } ${
+                    isToday
+                      ? "ring-1 ring-inset ring-sky-400 bg-sky-50/40 dark:ring-cyan-400/70 dark:bg-teal-950/30"
+                      : ""
+                  }`}
                 >
                   <div className="mb-1 flex items-center justify-between px-1">
                     <span
-                      className={`font-mono text-[11px] ${
+                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] ${
                         isToday
-                          ? "font-semibold text-amber-400"
-                          : "text-zinc-400"
+                          ? "bg-gradient-to-br from-[#7AD5DF] to-[#ADA4EC] font-semibold text-white shadow-sm dark:bg-none dark:bg-white dark:text-black"
+                          : hasEvents
+                          ? "bg-sky-50 text-sky-700 font-semibold dark:bg-[#0D3840] dark:text-[#9AD8E0] dark:border dark:border-[#1B535E]"
+                          : "text-zinc-500 dark:text-zinc-400"
                       }`}
                     >
                       {cell.dayNum}
@@ -257,10 +390,10 @@ export function SharedCalendar() {
                         onClick={() => setSelected(ms)}
                         className={`w-full truncate rounded px-1.5 py-1 text-left text-[10px] font-medium transition-colors cursor-pointer ${
                           ms.status === "completed"
-                            ? "bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 line-through"
+                            ? "bg-lime-50 text-lime-700 border border-lime-200 line-through dark:bg-[#0B2D33] dark:text-[#7EC6D0] dark:border-[#164952]"
                             : ms.status === "cancelled"
-                            ? "bg-zinc-800/60 text-zinc-500 line-through"
-                            : "bg-amber-500/15 text-amber-200 border border-amber-500/25 hover:bg-amber-500/25"
+                            ? "bg-rose-50 text-rose-500 border border-rose-200 line-through dark:bg-[#131E22] dark:text-zinc-400 dark:border-[#1B2C31]"
+                            : "bg-gradient-to-r from-cyan-50 to-indigo-50 text-sky-800 border border-sky-200 hover:from-cyan-100 hover:to-indigo-100 dark:bg-none dark:bg-[#11424C] dark:text-[#CBECEF] dark:border-[#1D606D] dark:hover:bg-[#15525E]"
                         }`}
                       >
                         {ms.title}
@@ -285,17 +418,19 @@ export function SharedCalendar() {
                 key={cell.dateStr}
                 className={`min-h-[180px] rounded-xl border p-2.5 space-y-2 ${
                   isToday
-                    ? "border-amber-500/40 bg-amber-500/[0.04]"
-                    : "border-[#222226] bg-[#111113]"
+                    ? "border-sky-300 bg-sky-50/40 dark:border-cyan-400/60 dark:bg-teal-950/30"
+                    : "border-zinc-200 bg-white dark:border-[#162226] dark:bg-[#070B0C]"
                 }`}
               >
-                <div className="flex items-center justify-between border-b border-[#222226] pb-1.5">
-                  <span className="font-mono text-[10px] uppercase text-zinc-500">
+                <div className="flex items-center justify-between border-b border-zinc-200 dark:border-[#162226] pb-1.5">
+                  <span className="font-mono text-[10px] uppercase text-zinc-500 dark:text-cyan-400/80">
                     {cell.weekday}
                   </span>
                   <span
-                    className={`font-mono text-xs font-semibold ${
-                      isToday ? "text-amber-400" : "text-zinc-300"
+                    className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-semibold ${
+                      isToday
+                        ? "bg-gradient-to-br from-cyan-400 to-indigo-400 text-white shadow-sm dark:bg-none dark:bg-white dark:text-black"
+                        : "text-zinc-700 dark:text-zinc-300"
                     }`}
                   >
                     {cell.dayNum}
@@ -306,13 +441,13 @@ export function SharedCalendar() {
                     <button
                       key={ms.id}
                       onClick={() => setSelected(ms)}
-                      className="w-full rounded-lg border border-amber-500/25 bg-amber-500/10 p-2 text-left text-[11px] font-medium text-amber-200 hover:bg-amber-500/20 cursor-pointer"
+                      className="w-full rounded-lg border border-sky-200 bg-gradient-to-r from-cyan-50 to-indigo-50 p-2 text-left text-[11px] font-medium text-sky-800 hover:from-cyan-100 hover:to-indigo-100 dark:bg-none dark:border-teal-500/40 dark:bg-teal-600/25 dark:text-cyan-100 dark:hover:bg-teal-600/40 cursor-pointer"
                     >
                       {ms.title}
                     </button>
                   ))}
                   {dayEvents.length === 0 && (
-                    <p className="pt-4 text-center text-[10px] text-zinc-600">—</p>
+                    <p className="pt-4 text-center text-[10px] text-zinc-400 dark:text-zinc-600">—</p>
                   )}
                 </div>
               </div>
@@ -323,7 +458,7 @@ export function SharedCalendar() {
 
       {/* Agenda View */}
       {view === "agenda" && (
-        <div className="divide-y divide-[#222226] rounded-xl border border-[#222226] bg-[#111113]">
+        <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white dark:divide-[#162226] dark:border-[#162226] dark:bg-[#070B0C]">
           {agendaMilestones.map((ms) => {
             const hack = hackathons.find((h) => h.id === ms.hackathonId);
             const days = getDaysRemainingIST({
@@ -336,20 +471,20 @@ export function SharedCalendar() {
               <button
                 key={ms.id}
                 onClick={() => setSelected(ms)}
-                className="flex w-full items-center justify-between gap-4 p-4 text-left hover:bg-[#17171A] transition-colors cursor-pointer"
+                className="flex w-full items-center justify-between gap-4 p-4 text-left transition-colors cursor-pointer hover:bg-sky-50/50 dark:hover:bg-teal-950/40"
               >
                 <div className="min-w-0 space-y-1">
                   <p
                     className={`text-xs font-medium ${
                       ms.status === "completed"
-                        ? "line-through text-zinc-500"
-                        : "text-zinc-100"
+                        ? "line-through text-zinc-400 dark:text-zinc-500"
+                        : "text-zinc-900 dark:text-zinc-100"
                     }`}
                   >
                     {ms.title}
                   </p>
-                  <p className="text-[11px] text-zinc-500">
-                    {hack?.name ?? "Hackathon"} ·{" "}
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    {hack?.name ?? "Team Deadline"} ·{" "}
                     <span className="font-mono">
                       {ms.isAllDay
                         ? formatDateOnly(ms.dateOnly)
@@ -362,8 +497,8 @@ export function SharedCalendar() {
                     ms.status === "completed"
                       ? "emerald"
                       : ms.status === "cancelled"
-                      ? "rose"
-                      : "amber"
+                      ? "neutral"
+                      : "sky"
                   }
                 >
                   {ms.status === "pending"
@@ -406,7 +541,7 @@ export function SharedCalendar() {
                     )
                   : selected.status}
               </Badge>
-              <span className="font-mono text-xs text-zinc-400">
+              <span className="font-mono text-xs text-zinc-500">
                 {selected.isAllDay
                   ? formatDateOnly(selected.dateOnly)
                   : `${formatISTDateTime(selected.dueAt)} IST`}
@@ -414,21 +549,21 @@ export function SharedCalendar() {
             </div>
 
             {selected.description && (
-              <p className="text-xs leading-relaxed text-zinc-300">
+              <p className="text-xs leading-relaxed text-zinc-600">
                 {selected.description}
               </p>
             )}
 
             {selectedOwner && (
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-zinc-500">
                 Assigned to{" "}
-                <span className="font-medium text-zinc-200">
+                <span className="font-medium text-zinc-900">
                   {selectedOwner.displayName}
                 </span>
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#222226]">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-200">
               {selected.status === "pending" ? (
                 <Button
                   size="sm"

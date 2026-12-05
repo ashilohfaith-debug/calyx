@@ -100,13 +100,13 @@ export default function HackathonsPage() {
         {/* Filter Bar */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search hackathons..."
-              className="h-9 w-full rounded-lg border border-white/10 bg-[#111113] pl-9 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/50 focus:outline-none"
+              className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-white dark:bg-[#0A0E10] pl-9 pr-3 text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:text-zinc-400 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
             />
           </div>
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
@@ -116,8 +116,8 @@ export default function HackathonsPage() {
                 onClick={() => setLifecycleFilter(status)}
                 className={`rounded-lg px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   lifecycleFilter === status
-                    ? "bg-amber-500/15 text-amber-200 border border-amber-500/35"
-                    : "bg-[#111113] text-zinc-400 border border-white/[0.08] hover:text-zinc-200"
+                    ? "bg-sky-50 dark:bg-[#0D2E35] text-sky-700 dark:text-[#9AD8E0] border border-sky-200 dark:border-[#1B4B55]"
+                    : "bg-white dark:bg-[#0A0E10] text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-[#162226] hover:text-zinc-800 dark:text-zinc-200"
                 }`}
               >
                 {status}
@@ -153,17 +153,17 @@ export default function HackathonsPage() {
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
-                        <h2 className="text-sm font-semibold tracking-tight text-zinc-100">
+                        <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
                           {hack.name}
                         </h2>
-                        <span className="rounded border border-white/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-400">
+                        <span className="rounded border border-zinc-200 dark:border-[#162226] px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-500 dark:text-zinc-400">
                           {hack.mode}
                         </span>
                       </div>
-                      <p className="line-clamp-2 text-xs text-zinc-400 leading-relaxed">
+                      <p className="line-clamp-2 text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
                         {hack.description}
                       </p>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
                         <span className="inline-flex items-center gap-1">
                           <Globe className="h-3 w-3" />
                           {hack.organizer}
@@ -177,7 +177,7 @@ export default function HackathonsPage() {
                       </div>
                     </div>
 
-                    <div className="space-y-3 border-t border-[#222226] pt-3">
+                    <div className="space-y-3 border-t border-zinc-200 dark:border-[#162226] pt-3">
                       <div className="flex flex-wrap gap-1.5">
                         <Badge tone={getLifecycleTone(hack.lifecycleStatus)}>
                           {hack.lifecycleStatus}
@@ -186,7 +186,7 @@ export default function HackathonsPage() {
                           {hack.applicationStatus}
                         </Badge>
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-zinc-500 font-mono">
+                      <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
                         <span>{formatDateOnly(hack.eventStartAt)}</span>
                         <span>{count} pending milestones</span>
                       </div>
@@ -209,7 +209,7 @@ export default function HackathonsPage() {
         <form onSubmit={handleCreate} className="space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
                 Name *
               </label>
               <input
@@ -217,31 +217,31 @@ export default function HackathonsPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. ETHGlobal Bangkok"
-                className="h-9 w-full rounded-lg border border-white/10 bg-[#121217] px-3 text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
                 Organizer
               </label>
               <input
                 value={organizer}
                 onChange={(e) => setOrganizer(e.target.value)}
                 placeholder="e.g. ETHGlobal"
-                className="h-9 w-full rounded-lg border border-white/10 bg-[#121217] px-3 text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
                 Mode
               </label>
               <select
                 value={mode}
                 onChange={(e) => setMode(e.target.value as ParticipationMode)}
-                className="h-9 w-full rounded-lg border border-white/10 bg-[#121217] px-2.5 text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
               >
                 <option value="online">Online</option>
                 <option value="offline">Offline</option>
@@ -249,7 +249,7 @@ export default function HackathonsPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
                 Event Start *
               </label>
               <input
@@ -257,49 +257,49 @@ export default function HackathonsPage() {
                 type="date"
                 value={eventStartAt}
                 onChange={(e) => setEventStartAt(e.target.value)}
-                className="h-9 w-full rounded-lg border border-white/10 bg-[#121217] px-2.5 font-mono text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-2.5 font-mono text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
                 Event End
               </label>
               <input
                 type="date"
                 value={eventEndAt}
                 onChange={(e) => setEventEndAt(e.target.value)}
-                className="h-9 w-full rounded-lg border border-white/10 bg-[#121217] px-2.5 font-mono text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-2.5 font-mono text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
                 Website URL
               </label>
               <input
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
                 placeholder="https://..."
-                className="h-9 w-full rounded-lg border border-white/10 bg-[#121217] px-3 text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
                 Prize Pool
               </label>
               <input
                 value={prizeInfo}
                 onChange={(e) => setPrizeInfo(e.target.value)}
                 placeholder="e.g. $50,000"
-                className="h-9 w-full rounded-lg border border-white/10 bg-[#121217] px-3 text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
               Description
             </label>
             <textarea
@@ -307,7 +307,7 @@ export default function HackathonsPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Track focus, idea summary, or notes..."
-              className="w-full rounded-lg border border-white/10 bg-[#121217] p-2.5 text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+              className="w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] p-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
             />
           </div>
 

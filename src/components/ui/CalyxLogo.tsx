@@ -16,17 +16,17 @@ export function CalyxLogo({ className }: { className?: string }) {
         width="25"
         height="25"
         rx="6"
-        fill="#111113"
-        stroke="#27272A"
+        fill="#F0F9FF"
+        stroke="#BAE6FD"
         strokeWidth="1.2"
       />
       <path
         d="M17.5 9.25C16.45 8.45 15.15 8 13.75 8C10.3 8 7.5 10.7 7.5 14C7.5 17.3 10.3 20 13.75 20C15.15 20 16.45 19.55 17.5 18.75"
-        stroke="#FAFAFA"
+        stroke="#0284C7"
         strokeWidth="2"
         strokeLinecap="round"
       />
-      <circle cx="18.75" cy="14" r="2.25" fill="#F59E0B" />
+      <circle cx="18.75" cy="14" r="2.25" fill="#0EA5E9" />
     </svg>
   );
 }

@@ -17,16 +17,16 @@ export function Button({
     <button
       {...props}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 disabled:pointer-events-none disabled:opacity-45 cursor-pointer",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/40 dark:focus-visible:ring-cyan-400/50 disabled:pointer-events-none disabled:opacity-45 cursor-pointer",
         size === "sm" ? "h-8 px-3 text-xs" : "h-9 px-3.5 text-xs",
         variant === "primary" &&
-          "bg-amber-500 text-zinc-950 font-semibold hover:bg-amber-400 border border-amber-400/40",
+          "bg-black text-white font-semibold hover:bg-zinc-800 border border-black dark:bg-[#134E5E] dark:text-white dark:border-[#1F6A7D] dark:hover:bg-[#186073]",
         variant === "secondary" &&
-          "bg-[#17171A] text-zinc-200 border border-[#27272A] hover:bg-[#1F1F24] hover:border-[#3F3F46] hover:text-white",
+          "bg-zinc-100 text-zinc-700 border border-zinc-200 hover:bg-zinc-200 hover:border-zinc-300 hover:text-zinc-900 dark:bg-[#0F1618] dark:text-zinc-200 dark:border-[#1B2C31] dark:hover:bg-[#152024]",
         variant === "ghost" &&
-          "bg-transparent text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05]",
+          "bg-transparent text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-cyan-300 dark:hover:bg-[#0D1619]",
         variant === "danger" &&
-          "bg-rose-500/10 text-rose-300 border border-rose-500/25 hover:bg-rose-500/20",
+          "bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 dark:bg-rose-600/20 dark:text-rose-300 dark:border-rose-500/35 dark:hover:bg-rose-600/30",
         className
       )}
     >

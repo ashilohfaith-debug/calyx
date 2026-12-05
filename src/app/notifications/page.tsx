@@ -54,8 +54,8 @@ export default function NotificationsPage() {
             onClick={() => setFilter("all")}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
               filter === "all"
-                ? "bg-amber-500/15 text-amber-200 border border-amber-500/35"
-                : "bg-[#111113] text-zinc-400 border border-white/[0.08]"
+                ? "bg-sky-50 dark:bg-[#0D2E35] text-sky-700 dark:text-[#9AD8E0] border border-sky-200 dark:border-[#1B4B55]"
+                : "bg-white dark:bg-[#0A0E10] text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-[#162226]"
             }`}
           >
             All ({notifications.length})
@@ -64,8 +64,8 @@ export default function NotificationsPage() {
             onClick={() => setFilter("unread")}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
               filter === "unread"
-                ? "bg-amber-500/15 text-amber-200 border border-amber-500/35"
-                : "bg-[#111113] text-zinc-400 border border-white/[0.08]"
+                ? "bg-sky-50 dark:bg-[#0D2E35] text-sky-700 dark:text-[#9AD8E0] border border-sky-200 dark:border-[#1B4B55]"
+                : "bg-white dark:bg-[#0A0E10] text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-[#162226]"
             }`}
           >
             Unread ({unreadCount})
@@ -84,19 +84,19 @@ export default function NotificationsPage() {
               <div
                 key={n.id}
                 className={`flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between transition-colors ${
-                  !n.isRead ? "bg-amber-500/[0.03]" : ""
+                  !n.isRead ? "bg-sky-50/40 dark:bg-teal-950/20" : ""
                 }`}
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
                     {!n.isRead && (
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" />
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-sky-400 dark:bg-[#134E5E]" />
                     )}
-                    <p className="text-xs font-medium text-zinc-100">{n.title}</p>
+                    <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">{n.title}</p>
                     <Badge tone="neutral">{n.type.replace("_", " ")}</Badge>
                   </div>
-                  <p className="text-xs text-zinc-400">{n.body}</p>
-                  <p className="font-mono text-[10px] text-zinc-500">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">{n.body}</p>
+                  <p className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
                     {formatRelativeTime(n.createdAt, nowMs)}
                   </p>
                 </div>

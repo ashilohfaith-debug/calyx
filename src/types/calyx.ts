@@ -124,3 +124,13 @@ export interface NotificationItem {
   isRead: boolean;
   createdAt: string;
 }
+
+export interface Team {
+  id: string;
+  name: string;
+  deadlineTitle: string;
+  deadlineDate: string; // YYYY-MM-DD
+  description?: string;
+  members: string[];
+  createdAt: string;
+}
