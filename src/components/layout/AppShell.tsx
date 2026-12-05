@@ -5,18 +5,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import {
-  Activity,
   Bell,
   CalendarDays,
   CheckSquare,
   LayoutDashboard,
   Menu,
+  Moon,
+  Plus,
   Settings,
+  Sun,
   Trophy,
   Users,
   X,
 } from "lucide-react";
 import { CalyxLogo } from "@/components/ui/CalyxLogo";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
 import { useCalyx } from "@/lib/store/calyx-store";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +33,6 @@ const PRIMARY_NAV = [
 ];
 
 const SECONDARY_NAV = [
-  { href: "/activity", label: "Activity", icon: Activity },
   { href: "/team", label: "Team", icon: Users },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
@@ -46,36 +49,60 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { teamName, currentMember, unreadCount } = useCalyx();
+  const { currentMember, unreadCount, createTeamWithDeadline, theme, toggleTheme } =
+    useCalyx();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [createTeamOpen, setCreateTeamOpen] = useState(false);
+  const [newTeamName, setNewTeamName] = useState("");
+  const [deadlineTitle, setDeadlineTitle] = useState("");
+  const [deadlineDate, setDeadlineDate] = useState("2026-12-15");
+  const [teamMembersInput, setTeamMembersInput] = useState("");
+  const [teamNotes, setTeamNotes] = useState("");
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
 
+  const handleCreateTeam = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTeamName.trim() || !deadlineTitle.trim() || !deadlineDate) return;
+    const membersList = teamMembersInput
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    createTeamWithDeadline({
+      name: newTeamName.trim(),
+      deadlineTitle: deadlineTitle.trim(),
+      deadlineDate,
+      description: teamNotes.trim() || undefined,
+      members: membersList,
+    });
+    setNewTeamName("");
+    setDeadlineTitle("");
+    setDeadlineDate("2026-12-15");
+    setTeamMembersInput("");
+    setTeamNotes("");
+    setCreateTeamOpen(false);
+  };
+
   return (
-    <div className="min-h-screen bg-[#0A0A0B] text-zinc-100 flex">
+    <div className="min-h-screen bg-white text-zinc-900 dark:bg-[#050708] dark:text-zinc-100 flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-58 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[#222226] bg-[#0B0B0F]">
-        <div className="flex h-14 items-center justify-between px-4 border-b border-[#222226]">
+      <aside className="hidden lg:flex lg:w-58 lg:flex-col lg:fixed lg:inset-y-0 border-r border-zinc-200 bg-white dark:border-[#142024] dark:bg-[#070A0B]">
+        <div className="flex h-14 items-center justify-between px-4 border-b border-zinc-200 dark:border-[#142024]">
           <Link href="/dashboard" className="flex items-center gap-2.5 group">
             <CalyxLogo />
-            <div className="flex flex-col">
-              <span className="text-sm font-semibold tracking-tight text-zinc-100 leading-none">
-                Calyx
-              </span>
-              <span className="mt-0.5 text-[10px] font-medium text-zinc-500 leading-none">
-                {teamName}
-              </span>
-            </div>
+            <span className="font-display text-xl font-bold tracking-tight text-sky-500 dark:text-[#5BB5C0] leading-none lowercase">
+              calyx
+            </span>
           </Link>
-          <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+          <span className="rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-[#162C31] dark:bg-[#0A1417] dark:text-[#6EB7C2]">
             IST
           </span>
         </div>
 
         <nav className="flex-1 space-y-6 px-3 py-4 overflow-y-auto">
           <div className="space-y-0.5">
-            <p className="px-2.5 pb-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+            <p className="px-2.5 pb-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
               Workspace
             </p>
             {PRIMARY_NAV.map((item) => {
@@ -88,28 +115,35 @@ export function AppShell({
                   className={cn(
                     "relative flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors",
                     active
-                      ? "text-zinc-100"
-                      : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.035]"
+                      ? "text-white"
+                      : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-[#9AD8E0] dark:hover:bg-[#0C181B]"
                   )}
                 >
                   {active && (
                     <motion.span
                       layoutId="sidebar-active-pill"
                       transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      className="absolute inset-0 rounded-lg border border-white/[0.08] bg-[#14141B]"
+                      className="absolute inset-0 rounded-lg bg-black dark:bg-[#134E5E] dark:border dark:border-[#1F6A7D]"
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-2.5">
                     <Icon
                       className={cn(
                         "h-3.5 w-3.5",
-                        active ? "text-amber-400" : "text-zinc-500"
+                        active ? "text-white" : "text-zinc-400 dark:text-zinc-500"
                       )}
                     />
                     {item.label}
                   </span>
                   {item.href === "/notifications" && unreadCount > 0 && (
-                    <span className="relative z-10 rounded-full bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.2 font-mono text-[10px] text-amber-300">
+                    <span
+                      className={cn(
+                        "relative z-10 rounded-full px-1.5 py-0.2 font-mono text-[10px] border",
+                        active
+                          ? "bg-white/15 border-white/25 text-white"
+                          : "bg-zinc-100 border-zinc-200 text-zinc-600 dark:bg-[#0E2F36] dark:border-[#1B4B55] dark:text-[#8CD2DC]"
+                      )}
+                    >
                       {unreadCount}
                     </span>
                   )}
@@ -119,9 +153,27 @@ export function AppShell({
           </div>
 
           <div className="space-y-0.5">
-            <p className="px-2.5 pb-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+            <p className="px-2.5 pb-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
               Operations
             </p>
+            <button
+              type="button"
+              onClick={() => setCreateTeamOpen(true)}
+              className={cn(
+                "w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer",
+                createTeamOpen
+                  ? "bg-black text-white dark:bg-[#134E5E] dark:text-white"
+                  : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-[#9AD8E0] dark:hover:bg-[#0C181B]"
+              )}
+            >
+              <Plus
+                className={cn(
+                  "h-3.5 w-3.5",
+                  createTeamOpen ? "text-white" : "text-zinc-400 dark:text-[#5BB5C0]"
+                )}
+              />
+              <span>Create</span>
+            </button>
             {SECONDARY_NAV.map((item) => {
               const active = isActive(item.href);
               const Icon = item.icon;
@@ -132,21 +184,21 @@ export function AppShell({
                   className={cn(
                     "relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors",
                     active
-                      ? "text-zinc-100"
-                      : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.035]"
+                      ? "text-white"
+                      : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-[#9AD8E0] dark:hover:bg-[#0C181B]"
                   )}
                 >
                   {active && (
                     <motion.span
                       layoutId="sidebar-active-pill"
                       transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      className="absolute inset-0 rounded-lg border border-white/[0.08] bg-[#14141B]"
+                      className="absolute inset-0 rounded-lg bg-black dark:bg-[#134E5E] dark:border dark:border-[#1F6A7D]"
                     />
                   )}
                   <Icon
                     className={cn(
                       "relative z-10 h-3.5 w-3.5",
-                      active ? "text-amber-400" : "text-zinc-500"
+                      active ? "text-white" : "text-zinc-400 dark:text-zinc-500"
                     )}
                   />
                   <span className="relative z-10">{item.label}</span>
@@ -156,22 +208,22 @@ export function AppShell({
           </div>
         </nav>
 
-        <div className="border-t border-[#222226] p-3">
+        <div className="border-t border-zinc-200 dark:border-[#142024] p-3">
           <Link
             href="/onboarding"
-            className="flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-white/[0.04]"
+            className="flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-100 dark:hover:bg-[#0D1619]"
           >
             <div
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
-              style={{ backgroundColor: currentMember?.accentColor ?? "#F59E0B" }}
+              style={{ backgroundColor: currentMember?.accentColor ?? "#0EA5E9" }}
             >
               {currentMember?.avatarInitials ?? "CX"}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-zinc-200">
+              <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
                 {currentMember?.displayName ?? "Guest"}
               </p>
-              <p className="truncate text-[10px] text-zinc-500">
+              <p className="truncate text-[10px] text-zinc-500 dark:text-zinc-400">
                 {currentMember?.role ?? "Join Workspace"} · Switch
               </p>
             </div>
@@ -182,21 +234,21 @@ export function AppShell({
       {/* Main Content */}
       <div className="flex-1 lg:pl-58 flex flex-col min-w-0 pb-20 lg:pb-0">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-[#222226] bg-[#0A0A0B]/85 backdrop-blur-md px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-zinc-200 bg-white/90 dark:border-[#142024] dark:bg-[#050708]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle navigation"
-              className="lg:hidden rounded-lg p-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100"
+              className="lg:hidden rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#0D1619] dark:hover:text-zinc-100"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold tracking-tight text-zinc-100">
+              <h1 className="truncate text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
                 {title}
               </h1>
               {subtitle && (
-                <p className="hidden sm:block truncate text-[11px] text-zinc-400">
+                <p className="hidden sm:block truncate text-[11px] text-zinc-500 dark:text-zinc-400">
                   {subtitle}
                 </p>
               )}
@@ -205,14 +257,27 @@ export function AppShell({
 
           <div className="flex items-center gap-2.5 shrink-0">
             {actions}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              title={theme === "dark" ? "Switch to Light Theme" : "Switch to Dark Theme"}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 dark:border-[#18262B] dark:bg-[#0A0E10] dark:text-cyan-400 dark:hover:text-cyan-300 dark:hover:border-cyan-500/40 transition-colors cursor-pointer"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-3.5 w-3.5" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
+              )}
+            </button>
             <Link
               href="/notifications"
               aria-label="Notifications"
-              className="relative hidden sm:flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#121217] text-zinc-400 hover:text-zinc-100 hover:border-white/15 transition-colors"
+              className="relative hidden sm:flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 dark:border-[#18262B] dark:bg-[#0A0E10] dark:text-zinc-400 dark:hover:text-cyan-300 transition-colors"
             >
               <Bell className="h-3.5 w-3.5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-amber-400" />
+                <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-black dark:bg-rose-500" />
               )}
             </Link>
           </div>
@@ -220,7 +285,18 @@ export function AppShell({
 
         {/* Mobile Secondary Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-b border-white/[0.08] bg-[#111113] px-4 py-3 space-y-1">
+          <div className="lg:hidden border-b border-zinc-200 bg-white px-4 py-3 space-y-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setCreateTeamOpen(true);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+            >
+              <Plus className="h-3.5 w-3.5 text-zinc-400" />
+              <span>Create Team & Deadline</span>
+            </button>
             {[...PRIMARY_NAV, ...SECONDARY_NAV].map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
@@ -232,8 +308,8 @@ export function AppShell({
                   className={cn(
                     "flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium",
                     active
-                      ? "bg-[#18181F] text-zinc-100"
-                      : "text-zinc-400 hover:text-zinc-200"
+                      ? "bg-black text-white"
+                      : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
                   )}
                 >
                   <span className="flex items-center gap-2.5">
@@ -241,7 +317,7 @@ export function AppShell({
                     {item.label}
                   </span>
                   {item.href === "/notifications" && unreadCount > 0 && (
-                    <span className="font-mono text-[10px] text-amber-300">
+                    <span className="font-mono text-[10px]">
                       {unreadCount}
                     </span>
                   )}
@@ -266,7 +342,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-white/[0.08] bg-[#0A0A0B]/95 backdrop-blur-md px-2 py-1.5"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-zinc-200 bg-white/95 backdrop-blur-md px-2 py-1.5"
       >
         {PRIMARY_NAV.map((item) => {
           const Icon = item.icon;
@@ -277,18 +353,112 @@ export function AppShell({
               href={item.href}
               className={cn(
                 "relative flex flex-col items-center gap-1 rounded-lg px-3 py-1.5 text-[10px] font-medium transition-colors",
-                active ? "text-amber-300" : "text-zinc-500 hover:text-zinc-300"
+                active ? "bg-black text-white" : "text-zinc-500 hover:text-zinc-900"
               )}
             >
               <Icon className="h-4 w-4" />
               <span>{item.label}</span>
               {item.href === "/notifications" && unreadCount > 0 && (
-                <span className="absolute top-1 right-2 h-1.5 w-1.5 rounded-full bg-amber-400" />
+                <span className="absolute top-1 right-2 h-1.5 w-1.5 rounded-full bg-sky-500" />
               )}
             </Link>
           );
         })}
       </nav>
+
+      {/* Create Team & Deadline Modal */}
+      <Modal
+        open={createTeamOpen}
+        onClose={() => setCreateTeamOpen(false)}
+        title="Create Team & Deadline"
+        subtitle="Create a new team and schedule its deadline on the shared calendar."
+      >
+        <form onSubmit={handleCreateTeam} className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-zinc-700">
+              Team Name *
+            </label>
+            <input
+              type="text"
+              required
+              value={newTeamName}
+              onChange={(e) => setNewTeamName(e.target.value)}
+              placeholder="e.g. Frontend Squad"
+              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-black focus:outline-none"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-zinc-700">
+                Deadline Title *
+              </label>
+              <input
+                type="text"
+                required
+                value={deadlineTitle}
+                onChange={(e) => setDeadlineTitle(e.target.value)}
+                placeholder="e.g. Prototype Submission"
+                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-black focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-zinc-700">
+                Deadline Date *
+              </label>
+              <input
+                type="date"
+                required
+                value={deadlineDate}
+                onChange={(e) => setDeadlineDate(e.target.value)}
+                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-black focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-zinc-700">
+              Team Members (comma separated)
+            </label>
+            <input
+              type="text"
+              value={teamMembersInput}
+              onChange={(e) => setTeamMembersInput(e.target.value)}
+              placeholder="e.g. Kevin, Shiloh, Aarav"
+              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-black focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-zinc-700">
+              Notes
+            </label>
+            <textarea
+              rows={2}
+              value={teamNotes}
+              onChange={(e) => setTeamNotes(e.target.value)}
+              placeholder="Optional details about deliverables..."
+              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-black focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setCreateTeamOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" size="sm" variant="primary">
+              <Plus className="h-3.5 w-3.5" />
+              Create Team
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

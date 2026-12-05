@@ -12,6 +12,7 @@ import type {
   Task,
   TaskPriority,
   TaskStatus,
+  Team,
   TeamMember,
 } from "@/types/calyx";
 
@@ -26,8 +27,10 @@ function addDaysToDateOnly(baseDateOnly: string, deltaDays: number): string {
 
 interface CalyxState {
   currentUserId: string | null;
+  theme: "light" | "dark";
   teamName: string;
   inviteCodePreview: string;
+  teams: Team[];
   members: TeamMember[];
   hackathons: Hackathon[];
   milestones: Milestone[];
@@ -364,8 +367,10 @@ function createInitialState(): CalyxState {
 
   return {
     currentUserId: "mem-1",
+    theme: "light",
     teamName: "Calyx Core",
     inviteCodePreview: "CLX-8842-PROD",
+    teams: [],
     members,
     hackathons,
     milestones,
@@ -379,7 +384,15 @@ interface CalyxContextValue extends CalyxState {
   nowMs: number | null;
   currentMember: TeamMember | undefined;
   unreadCount: number;
+  toggleTheme: () => void;
   joinWorkspace: (displayName: string, role?: TeamMember["role"]) => void;
+  createTeamWithDeadline: (data: {
+    name: string;
+    deadlineTitle: string;
+    deadlineDate: string;
+    description?: string;
+    members: string[];
+  }) => void;
   addHackathon: (
     data: Omit<Hackathon, "id" | "createdBy" | "createdAt" | "updatedAt">
   ) => string;
@@ -417,7 +430,11 @@ export function CalyxStoreProvider({ children }: { children: React.ReactNode }) 
         if (raw) {
           const parsed = JSON.parse(raw) as CalyxState;
           if (parsed && Array.isArray(parsed.hackathons)) {
-            setState(parsed);
+            setState({
+              ...parsed,
+              theme: parsed.theme === "dark" ? "dark" : "light",
+              teams: Array.isArray(parsed.teams) ? parsed.teams : [],
+            });
           }
         }
       } catch {
@@ -431,12 +448,20 @@ export function CalyxStoreProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (!hydrated) return;
+    document.documentElement.classList.toggle("dark", state.theme === "dark");
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // ignore storage errors
     }
   }, [state, hydrated]);
+
+  const toggleTheme = () => {
+    setState((prev) => ({
+      ...prev,
+      theme: prev.theme === "dark" ? "light" : "dark",
+    }));
+  };
 
   const currentMember = state.members.find((m) => m.id === state.currentUserId);
   const unreadCount = state.notifications.filter((n) => !n.isRead).length;
@@ -500,6 +525,52 @@ export function CalyxStoreProvider({ children }: { children: React.ReactNode }) 
         ...prev.activities,
       ];
       return next;
+    });
+  };
+
+  const createTeamWithDeadline: CalyxContextValue["createTeamWithDeadline"] = (
+    data
+  ) => {
+    setState((prev) => {
+      const ts = Date.now();
+      const teamId = `team-${ts}`;
+      const milestoneId = `ms-${ts}`;
+      const now = new Date().toISOString();
+      const newTeam: Team = {
+        id: teamId,
+        name: data.name,
+        deadlineTitle: data.deadlineTitle,
+        deadlineDate: data.deadlineDate,
+        description: data.description,
+        members: data.members,
+        createdAt: now,
+      };
+      const newMilestone: Milestone = {
+        id: milestoneId,
+        hackathonId: teamId,
+        title: `${data.name}: ${data.deadlineTitle}`,
+        description:
+          data.description ||
+          `Team ${data.name}${data.members.length > 0 ? ` (${data.members.join(", ")})` : ""}`,
+        isAllDay: true,
+        dateOnly: data.deadlineDate,
+        status: "pending",
+        reminderOffsets: [7, 3, 1, 0],
+        createdBy: prev.currentUserId ?? "mem-1",
+        createdAt: now,
+        updatedAt: now,
+      };
+      return {
+        ...prev,
+        teams: [newTeam, ...(prev.teams ?? [])],
+        milestones: [...prev.milestones, newMilestone],
+        activities: pushActivity(prev, {
+          actionType: "deadline_updated",
+          entityType: "milestone",
+          entityId: milestoneId,
+          summary: `Created team '${data.name}' with deadline '${data.deadlineTitle}' (${data.deadlineDate})`,
+        }),
+      };
     });
   };
 
@@ -697,7 +768,9 @@ export function CalyxStoreProvider({ children }: { children: React.ReactNode }) 
         nowMs,
         currentMember,
         unreadCount,
+        toggleTheme,
         joinWorkspace,
+        createTeamWithDeadline,
         addHackathon,
         updateHackathonStatuses,
         addMilestone,

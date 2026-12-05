@@ -21,12 +21,12 @@ export default function SettingsPage() {
         <Card className="p-5 flex items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4 text-amber-400" />
-              <h2 className="text-xs font-semibold text-zinc-100">
+              <Bell className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
+              <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                 Browser Push Notifications (FCM)
               </h2>
             </div>
-            <p className="text-xs text-zinc-400 leading-relaxed">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
               In-app notifications are always active. Browser push requires OS/browser
               permission, a registered service worker, and Firebase Cloud Messaging config.
             </p>
@@ -44,12 +44,12 @@ export default function SettingsPage() {
         <Card className="p-5 flex items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-amber-400" />
-              <h2 className="text-xs font-semibold text-zinc-100">
+              <Clock className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
+              <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                 Display Timezone
               </h2>
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               All timestamps and date-only deadlines are normalized to IST.
             </p>
           </div>
@@ -59,12 +59,12 @@ export default function SettingsPage() {
         {/* Anonymous Auth Notice */}
         <Card className="p-5 space-y-2">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-amber-400" />
-            <h2 className="text-xs font-semibold text-zinc-100">
+            <ShieldAlert className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
+            <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
               Anonymous Auth Session
             </h2>
           </div>
-          <p className="text-xs text-zinc-400 leading-relaxed">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
             V1 uses Firebase Anonymous Authentication behind the scenes for zero-friction
             onboarding. Your identity is bound to this browser profile. Clearing site
             storage creates a new session until future OAuth linking is enabled.
@@ -74,10 +74,10 @@ export default function SettingsPage() {
         {/* Local Preview Reset */}
         <Card className="p-5 flex items-center justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-xs font-semibold text-zinc-100">
+            <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
               Reset Local Preview Data
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Restore the initial sample hackathons, milestones, and tasks in localStorage.
             </p>
           </div>

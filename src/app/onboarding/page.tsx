@@ -39,7 +39,7 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0A0B] text-zinc-100 flex flex-col justify-center px-4 py-12 relative overflow-hidden">
+    <div className="min-h-screen bg-white dark:bg-[#0A0E10] text-zinc-900 dark:text-zinc-100 flex flex-col justify-center px-4 py-12 relative overflow-hidden">
       {/* Subtle top hairline radial */}
       <div
         aria-hidden="true"
@@ -57,25 +57,25 @@ export default function OnboardingPage() {
             <CalyxLogo className="h-8 w-8" />
             <span className="text-lg font-semibold tracking-tight">Calyx</span>
           </div>
-          <h1 className="text-xl font-semibold tracking-tight text-zinc-100">
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
             Join {teamName}
           </h1>
-          <p className="mt-1.5 text-xs text-zinc-400">
+          <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
             Discover. Organize. Build. Compete.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#111113] p-6 shadow-2xl">
+        <div className="rounded-2xl border border-zinc-200 dark:border-[#162226] bg-white dark:bg-[#0A0E10] p-6 shadow-2xl">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
                 htmlFor="member-name"
-                className="mb-1.5 block text-[11px] font-medium text-zinc-300"
+                className="mb-1.5 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300"
               >
                 Your Name
               </label>
               <div className="relative">
-                <User className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+                <User className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
                 <input
                   id="member-name"
                   type="text"
@@ -83,7 +83,7 @@ export default function OnboardingPage() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Kevin"
                   autoComplete="name"
-                  className="h-9 w-full rounded-lg border border-white/10 bg-[#121217] pl-9 pr-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/60 focus:outline-none"
+                  className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] pl-9 pr-3 text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
                 />
               </div>
             </div>
@@ -91,28 +91,28 @@ export default function OnboardingPage() {
             <div>
               <label
                 htmlFor="invite-code"
-                className="mb-1.5 block text-[11px] font-medium text-zinc-300"
+                className="mb-1.5 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300"
               >
                 Private Invite Code
               </label>
               <div className="relative">
-                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
                 <input
                   id="invite-code"
                   type="text"
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value)}
                   placeholder="CLX-XXXX-PROD"
-                  className="h-9 w-full rounded-lg border border-white/10 bg-[#121217] pl-9 pr-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/60 focus:outline-none"
+                  className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] pl-9 pr-3 font-mono text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
                 />
               </div>
-              <p className="mt-1.5 text-[10px] text-zinc-500">
+              <p className="mt-1.5 text-[10px] text-zinc-500 dark:text-zinc-400">
                 Validated server-side via Cloud Functions & Firebase Anonymous Auth.
               </p>
             </div>
 
             <div>
-              <span className="mb-1.5 block text-[11px] font-medium text-zinc-300">
+              <span className="mb-1.5 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
                 Role
               </span>
               <div className="grid grid-cols-4 gap-1.5">
@@ -123,8 +123,8 @@ export default function OnboardingPage() {
                     onClick={() => setRole(r)}
                     className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
                       role === r
-                        ? "border-amber-500/50 bg-amber-500/15 text-amber-200"
-                        : "border-white/[0.08] bg-[#121217] text-zinc-400 hover:text-zinc-200"
+                        ? "border-sky-400 dark:border-[#246A78] bg-sky-50 dark:bg-[#0D2E35] text-sky-700 dark:text-[#9AD8E0]"
+                        : "border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200"
                     }`}
                   >
                     {r}
@@ -134,7 +134,7 @@ export default function OnboardingPage() {
             </div>
 
             {error && (
-              <p className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              <p className="rounded-lg border border-zinc-200 dark:border-[#162226] dark:border-[#1B2C31] bg-zinc-100 dark:bg-[#0F1618] dark:bg-[#131E22] px-3 py-2 text-xs text-zinc-600 dark:text-zinc-300">
                 {error}
               </p>
             )}
@@ -152,8 +152,8 @@ export default function OnboardingPage() {
 
           {/* Quick switcher for existing team members in preview */}
           <div className="mt-5 border-t border-white/[0.07] pt-4">
-            <p className="mb-2.5 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
-              <Sparkles className="h-3 w-3 text-amber-400" />
+            <p className="mb-2.5 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <Sparkles className="h-3 w-3 text-sky-600 dark:text-[#5BB5C0]" />
               Quick Switch Active Member
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -165,7 +165,7 @@ export default function OnboardingPage() {
                     joinWorkspace(m.displayName, m.role);
                     router.push("/dashboard");
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#121217] px-2.5 py-1 text-[11px] text-zinc-300 hover:border-white/20 hover:text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-2.5 py-1 text-[11px] text-zinc-700 dark:text-zinc-300 hover:border-white/20 hover:text-white transition-colors cursor-pointer"
                 >
                   <span
                     className="h-2 w-2 rounded-full"
@@ -178,8 +178,8 @@ export default function OnboardingPage() {
           </div>
         </div>
 
-        <div className="mt-5 flex items-start gap-2 rounded-xl border border-[#222226] bg-[#111113]/70 px-3.5 py-2.5 text-[11px] text-zinc-400">
-          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+        <div className="mt-5 flex items-start gap-2 rounded-xl border border-zinc-200 dark:border-[#162226] bg-white/70 px-3.5 py-2.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-[#5BB5C0]" />
           <span>
             Anonymous Auth sessions are browser-scoped. Clearing site data resets your
             local session; future OAuth linking will support cross-device recovery.
