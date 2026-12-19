@@ -71,19 +71,19 @@ export default function SettingsPage() {
           </p>
         </Card>
 
-        {/* Local Preview Reset */}
+        {/* Clear Local Workspace */}
         <Card className="p-5 flex items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-              Reset Local Preview Data
+              Clear Local Workspace Data
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Restore the initial sample hackathons, milestones, and tasks in localStorage.
+              Remove all locally stored hackathons, milestones, tasks, and team entries.
             </p>
           </div>
           <Button size="sm" variant="danger" onClick={resetDemoWorkspace}>
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset
+            Clear
           </Button>
         </Card>
       </div>

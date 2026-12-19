@@ -15,3 +15,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Strict Calyx Data Policy
+- **NEVER** add mock, fake, sample, or hardcoded demo data (no fake members, hackathons, milestones, tasks, activities, notifications, or invite codes).
+- Always initialize empty states cleanly until real user-created or persisted Firestore data exists.
+- Read `CALYX_CONTEXT.md` before making architectural or feature changes.
