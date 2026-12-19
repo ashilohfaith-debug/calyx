@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { verifyLocalAccount } from "@/lib/auth/local-accounts";
 import type {
   ActivityItem,
   ApplicationStatus,
@@ -15,15 +16,6 @@ import type {
   Team,
   TeamMember,
 } from "@/types/calyx";
-
-function addDaysToDateOnly(baseDateOnly: string, deltaDays: number): string {
-  const [y, m, d] = baseDateOnly.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays, 12, 0, 0));
-  const yy = dt.getUTCFullYear();
-  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(dt.getUTCDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
-}
 
 interface CalyxState {
   currentUserId: string | null;
@@ -40,351 +32,33 @@ interface CalyxState {
 }
 
 function createInitialState(): CalyxState {
-  const today = "2026-12-04";
-  const nowIso = "2026-12-04T10:00:00.000Z";
-  const baseMs = Date.parse(nowIso);
-
-  const members: TeamMember[] = [
-    {
-      id: "mem-1",
-      displayName: "Kevin",
-      role: "Lead",
-      avatarInitials: "KV",
-      accentColor: "#F59E0B",
-      joinedAt: "2026-11-12T09:00:00.000Z",
-      isActive: true,
-      fcmEnabled: true,
-    },
-    {
-      id: "mem-2",
-      displayName: "Shiloh",
-      role: "Builder",
-      avatarInitials: "SH",
-      accentColor: "#22D3EE",
-      joinedAt: "2026-11-12T09:15:00.000Z",
-      isActive: true,
-      fcmEnabled: true,
-    },
-    {
-      id: "mem-3",
-      displayName: "Aarav",
-      role: "Designer",
-      avatarInitials: "AA",
-      accentColor: "#34D399",
-      joinedAt: "2026-11-14T11:30:00.000Z",
-      isActive: true,
-      fcmEnabled: false,
-    },
-    {
-      id: "mem-4",
-      displayName: "Meera",
-      role: "Researcher",
-      avatarInitials: "MR",
-      accentColor: "#F472B6",
-      joinedAt: "2026-11-16T14:20:00.000Z",
-      isActive: true,
-      fcmEnabled: true,
-    },
-  ];
-
-  const hackathons: Hackathon[] = [
-    {
-      id: "hack-1",
-      name: "ETHIndia 2026",
-      description:
-        "Asia's largest Ethereum & decentralized systems hackathon. Building a zero-knowledge verifiable credential verifier for student builders.",
-      organizer: "Devfolio & ETHGlobal",
-      websiteUrl: "https://ethindia.co",
-      mode: "offline",
-      location: "KTPO, Bengaluru",
-      registrationOpensAt: addDaysToDateOnly(today, -20),
-      registrationDeadline: addDaysToDateOnly(today, 2),
-      eventStartAt: addDaysToDateOnly(today, 14),
-      eventEndAt: addDaysToDateOnly(today, 16),
-      eligibility: "Open to all builders globally; 18+",
-      teamSize: "2–4 members",
-      prizeInfo: "$100,000+ in bounties & tracks",
-      notes: "Focus on Account Abstraction + ZK proof verification speed on mobile.",
-      lifecycleStatus: "Applied",
-      applicationStatus: "Under Review",
-      createdBy: "mem-1",
-      createdAt: "2026-11-15T10:00:00.000Z",
-      updatedAt: nowIso,
-    },
-    {
-      id: "hack-2",
-      name: "Google Cloud GenAI Exchange",
-      description:
-        "National AI engineering challenge focused on multi-agent workflows and Gemini 2.5/4 tool-use reliability.",
-      organizer: "Google Cloud India",
-      websiteUrl: "https://vision.hack2skill.com",
-      mode: "hybrid",
-      location: "Online + Bengaluru Finals",
-      registrationOpensAt: addDaysToDateOnly(today, -15),
-      registrationDeadline: addDaysToDateOnly(today, 6),
-      eventStartAt: addDaysToDateOnly(today, 9),
-      eventEndAt: addDaysToDateOnly(today, 25),
-      eligibility: "Students & early-career developers in India",
-      teamSize: "1–4 members",
-      prizeInfo: "₹15,00,000 prize pool + Cloud credits",
-      notes: "Submit architecture diagram and 2-minute prototype walkthrough before Round 1.",
-      lifecycleStatus: "Registered",
-      applicationStatus: "Shortlisted",
-      createdBy: "mem-2",
-      createdAt: "2026-11-18T08:30:00.000Z",
-      updatedAt: nowIso,
-    },
-    {
-      id: "hack-3",
-      name: "Vercel Ship AI Hack",
-      description:
-        "48-hour global sprint crafting AI-native developer tools with Next.js App Router and streaming UI.",
-      organizer: "Vercel",
-      websiteUrl: "https://vercel.com",
-      mode: "online",
-      registrationOpensAt: addDaysToDateOnly(today, -5),
-      registrationDeadline: addDaysToDateOnly(today, 12),
-      eventStartAt: addDaysToDateOnly(today, 19),
-      eventEndAt: addDaysToDateOnly(today, 21),
-      eligibility: "Global",
-      teamSize: "1–5 members",
-      prizeInfo: "$25,000 + Vercel Pro credits",
-      notes: "Evaluate whether to reuse our Calyx UI primitives.",
-      lifecycleStatus: "Evaluating",
-      applicationStatus: "Preparing Application",
-      createdBy: "mem-3",
-      createdAt: "2026-11-28T16:00:00.000Z",
-      updatedAt: nowIso,
-    },
-  ];
-
-  const milestones: Milestone[] = [
-    {
-      id: "ms-1",
-      hackathonId: "hack-1",
-      title: "ETHIndia Registration Closes",
-      description: "Final lock for team member profiles and GitHub links on Devfolio.",
-      isAllDay: true,
-      dateOnly: addDaysToDateOnly(today, 2),
-      status: "pending",
-      assignedMemberId: "mem-1",
-      reminderOffsets: [7, 3, 1, 0],
-      createdBy: "mem-1",
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-    {
-      id: "ms-2",
-      hackathonId: "hack-2",
-      title: "Round 1 Abstract & Architecture Deck",
-      description: "Upload PDF architecture + agent orchestration flow before 11:59 PM IST.",
-      isAllDay: false,
-      dueAt: `${addDaysToDateOnly(today, 1)}T18:29:00.000Z`, // 23:59 IST
-      status: "pending",
-      assignedMemberId: "mem-2",
-      reminderOffsets: [7, 3, 1, 0],
-      createdBy: "mem-2",
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-    {
-      id: "ms-3",
-      hackathonId: "hack-2",
-      title: "Prototype Video Submission",
-      description: "2-minute screen recording demonstrating live tool execution.",
-      isAllDay: true,
-      dateOnly: addDaysToDateOnly(today, 6),
-      status: "pending",
-      assignedMemberId: "mem-3",
-      reminderOffsets: [7, 3, 1, 0],
-      createdBy: "mem-2",
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-    {
-      id: "ms-4",
-      hackathonId: "hack-1",
-      title: "Idea Pitch & Track Selection",
-      description: "Finalize primary bounty tracks and smart contract scope.",
-      isAllDay: true,
-      dateOnly: addDaysToDateOnly(today, -2),
-      status: "completed",
-      assignedMemberId: "mem-4",
-      reminderOffsets: [3, 1, 0],
-      createdBy: "mem-1",
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-    {
-      id: "ms-5",
-      hackathonId: "hack-3",
-      title: "Vercel Ship Application Deadline",
-      description: "Submit team roster and project concept pitch.",
-      isAllDay: true,
-      dateOnly: addDaysToDateOnly(today, 12),
-      status: "pending",
-      assignedMemberId: "mem-1",
-      reminderOffsets: [7, 3, 1, 0],
-      createdBy: "mem-3",
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-  ];
-
-  const tasks: Task[] = [
-    {
-      id: "task-1",
-      hackathonId: "hack-2",
-      title: "Finalize Gemini agent sequence diagram",
-      description: "Export high-res SVG and embed into Round 1 deck.",
-      assignedTo: "mem-3",
-      dueDateOnly: addDaysToDateOnly(today, 1),
-      status: "In Progress",
-      priority: "Urgent",
-      createdBy: "mem-2",
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-    {
-      id: "task-2",
-      hackathonId: "hack-1",
-      title: "Verify Devfolio profiles for all 4 members",
-      description: "Ensure GitHub handles and bio links are complete before registration locks.",
-      assignedTo: "mem-1",
-      dueDateOnly: addDaysToDateOnly(today, 2),
-      status: "To Do",
-      priority: "High",
-      createdBy: "mem-1",
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-    {
-      id: "task-3",
-      hackathonId: "hack-1",
-      title: "Benchmark Noir ZK proof latency on mobile",
-      description: "Test proof generation time on mid-range Android Chrome.",
-      assignedTo: "mem-2",
-      dueDateOnly: addDaysToDateOnly(today, 5),
-      status: "To Do",
-      priority: "Medium",
-      createdBy: "mem-1",
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-    {
-      id: "task-4",
-      hackathonId: "hack-2",
-      title: "Draft problem statement & impact metrics",
-      description: "Summarize benchmark references and target user workflow.",
-      assignedTo: "mem-4",
-      dueDateOnly: addDaysToDateOnly(today, -1),
-      status: "Completed",
-      priority: "High",
-      createdBy: "mem-4",
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    },
-  ];
-
-  const activities: ActivityItem[] = [
-    {
-      id: "act-1",
-      actorId: "mem-2",
-      actorName: "Shiloh",
-      actionType: "deadline_updated",
-      entityType: "milestone",
-      entityId: "ms-2",
-      summary: "Set Round 1 Abstract & Architecture Deck deadline for tomorrow 11:59 PM IST",
-      createdAt: new Date(baseMs - 42 * 60000).toISOString(),
-    },
-    {
-      id: "act-2",
-      actorId: "mem-4",
-      actorName: "Meera",
-      actionType: "milestone_completed",
-      entityType: "milestone",
-      entityId: "ms-4",
-      summary: "Completed milestone Idea Pitch & Track Selection for ETHIndia 2026",
-      createdAt: new Date(baseMs - 4 * 3600000).toISOString(),
-    },
-    {
-      id: "act-3",
-      actorId: "mem-3",
-      actorName: "Aarav",
-      actionType: "hackathon_added",
-      entityType: "hackathon",
-      entityId: "hack-3",
-      summary: "Added Vercel Ship AI Hack to team pipeline (Evaluating)",
-      createdAt: new Date(baseMs - 18 * 3600000).toISOString(),
-    },
-    {
-      id: "act-4",
-      actorId: "mem-1",
-      actorName: "Kevin",
-      actionType: "task_assigned",
-      entityType: "task",
-      entityId: "task-1",
-      summary: "Assigned 'Finalize Gemini agent sequence diagram' to Aarav",
-      createdAt: new Date(baseMs - 26 * 3600000).toISOString(),
-    },
-  ];
-
-  const notifications: NotificationItem[] = [
-    {
-      id: "notif-1",
-      type: "deadline_reminder",
-      title: "1-Day Reminder: Round 1 Abstract & Architecture Deck",
-      body: "Due tomorrow at 11:59 PM IST for Google Cloud GenAI Exchange.",
-      entityType: "milestone",
-      entityId: "ms-2",
-      hackathonId: "hack-2",
-      isRead: false,
-      createdAt: new Date(baseMs - 25 * 60000).toISOString(),
-    },
-    {
-      id: "notif-2",
-      type: "task_assigned",
-      title: "Urgent Task: Finalize Gemini agent sequence diagram",
-      body: "Assigned to Aarav · Due tomorrow.",
-      entityType: "task",
-      entityId: "task-1",
-      hackathonId: "hack-2",
-      isRead: false,
-      createdAt: new Date(baseMs - 3 * 3600000).toISOString(),
-    },
-    {
-      id: "notif-3",
-      type: "hackathon_updated",
-      title: "Google Cloud GenAI Exchange shortlisted",
-      body: "Application status moved to Shortlisted.",
-      entityType: "hackathon",
-      entityId: "hack-2",
-      hackathonId: "hack-2",
-      isRead: true,
-      createdAt: new Date(baseMs - 22 * 3600000).toISOString(),
-    },
-  ];
-
   return {
-    currentUserId: "mem-1",
+    currentUserId: null,
     theme: "light",
-    teamName: "Calyx Core",
-    inviteCodePreview: "CLX-8842-PROD",
+    teamName: "Calyx Workspace",
+    inviteCodePreview: "",
     teams: [],
-    members,
-    hackathons,
-    milestones,
-    tasks,
-    activities,
-    notifications,
+    members: [],
+    hackathons: [],
+    milestones: [],
+    tasks: [],
+    activities: [],
+    notifications: [],
   };
 }
 
 interface CalyxContextValue extends CalyxState {
   nowMs: number | null;
+  authReady: boolean;
+  activeUsername: string | null;
   currentMember: TeamMember | undefined;
   unreadCount: number;
   toggleTheme: () => void;
+  loginWithPassword: (
+    username: string,
+    password: string
+  ) => { ok: boolean; error?: string };
+  logout: () => void;
   joinWorkspace: (displayName: string, role?: TeamMember["role"]) => void;
   createTeamWithDeadline: (data: {
     name: string;
@@ -415,10 +89,16 @@ interface CalyxContextValue extends CalyxState {
 }
 
 const CalyxContext = createContext<CalyxContextValue | null>(null);
-const STORAGE_KEY = "calyx_workspace_v1";
+const ACTIVE_USER_KEY = "calyx_active_user_v1";
+const WORKSPACE_PREFIX = "calyx_workspace_user_";
+
+function getUserStorageKey(username: string): string {
+  return `${WORKSPACE_PREFIX}${username}`;
+}
 
 export function CalyxStoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<CalyxState>(createInitialState);
+  const [activeUsername, setActiveUsername] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
 
@@ -426,15 +106,19 @@ export function CalyxStoreProvider({ children }: { children: React.ReactNode }) 
     const timer = window.setTimeout(() => {
       setNowMs(Date.now());
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as CalyxState;
-          if (parsed && Array.isArray(parsed.hackathons)) {
-            setState({
-              ...parsed,
-              theme: parsed.theme === "dark" ? "dark" : "light",
-              teams: Array.isArray(parsed.teams) ? parsed.teams : [],
-            });
+        const savedUser = localStorage.getItem(ACTIVE_USER_KEY);
+        if (savedUser) {
+          setActiveUsername(savedUser);
+          const raw = localStorage.getItem(getUserStorageKey(savedUser));
+          if (raw) {
+            const parsed = JSON.parse(raw) as CalyxState;
+            if (parsed && Array.isArray(parsed.hackathons)) {
+              setState({
+                ...parsed,
+                theme: parsed.theme === "dark" ? "dark" : "light",
+                teams: Array.isArray(parsed.teams) ? parsed.teams : [],
+              });
+            }
           }
         }
       } catch {
@@ -449,12 +133,87 @@ export function CalyxStoreProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     if (!hydrated) return;
     document.documentElement.classList.toggle("dark", state.theme === "dark");
+    if (!activeUsername) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(
+        getUserStorageKey(activeUsername),
+        JSON.stringify(state)
+      );
     } catch {
       // ignore storage errors
     }
-  }, [state, hydrated]);
+  }, [state, hydrated, activeUsername]);
+
+  const loginWithPassword: CalyxContextValue["loginWithPassword"] = (
+    username,
+    password
+  ) => {
+    const account = verifyLocalAccount(username, password);
+    if (!account) {
+      return {
+        ok: false,
+        error: "Invalid username or password. Use shiloh, kevin, or leela.",
+      };
+    }
+
+    let nextState = createInitialState();
+    try {
+      const raw = localStorage.getItem(getUserStorageKey(account.username));
+      if (raw) {
+        const parsed = JSON.parse(raw) as CalyxState;
+        if (parsed && Array.isArray(parsed.hackathons)) {
+          nextState = {
+            ...parsed,
+            theme: parsed.theme === "dark" ? "dark" : "light",
+            teams: Array.isArray(parsed.teams) ? parsed.teams : [],
+          };
+        }
+      }
+      localStorage.setItem(ACTIVE_USER_KEY, account.username);
+    } catch {
+      // ignore storage errors
+    }
+
+    const existingMember = nextState.members.find(
+      (m) => m.id === `user-${account.username}`
+    );
+    if (!existingMember) {
+      const member: TeamMember = {
+        id: `user-${account.username}`,
+        displayName: account.displayName,
+        role: "Builder",
+        avatarInitials: account.initials,
+        accentColor: account.color,
+        joinedAt: new Date().toISOString(),
+        isActive: true,
+        fcmEnabled: false,
+      };
+      nextState = {
+        ...nextState,
+        currentUserId: member.id,
+        members: [...nextState.members, member],
+      };
+    } else {
+      nextState = {
+        ...nextState,
+        currentUserId: existingMember.id,
+      };
+    }
+
+    setActiveUsername(account.username);
+    setState(nextState);
+    return { ok: true };
+  };
+
+  const logout = () => {
+    try {
+      localStorage.removeItem(ACTIVE_USER_KEY);
+    } catch {
+      // ignore
+    }
+    setActiveUsername(null);
+    setState(createInitialState());
+  };
 
   const toggleTheme = () => {
     setState((prev) => ({
@@ -754,8 +513,12 @@ export function CalyxStoreProvider({ children }: { children: React.ReactNode }) 
   const resetDemoWorkspace = () => {
     const fresh = createInitialState();
     setState(fresh);
+    if (!activeUsername) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+      localStorage.setItem(
+        getUserStorageKey(activeUsername),
+        JSON.stringify(fresh)
+      );
     } catch {
       // ignore
     }
@@ -766,9 +529,13 @@ export function CalyxStoreProvider({ children }: { children: React.ReactNode }) 
       value={{
         ...state,
         nowMs,
+        authReady: hydrated,
+        activeUsername,
         currentMember,
         unreadCount,
         toggleTheme,
+        loginWithPassword,
+        logout,
         joinWorkspace,
         createTeamWithDeadline,
         addHackathon,
