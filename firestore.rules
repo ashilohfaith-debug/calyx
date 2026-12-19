@@ -1,0 +1,52 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isTeamMember(teamId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid));
+    }
+
+    match /teams/{teamId} {
+      allow read: if isTeamMember(teamId);
+      allow write: if false;
+
+      match /members/{userId} {
+        allow read: if isTeamMember(teamId);
+        allow create: if isSignedIn() && request.auth.uid == userId;
+        allow update: if isTeamMember(teamId) && request.auth.uid == userId;
+        allow delete: if false;
+
+        match /notifications/{notificationId} {
+          allow read, update: if isTeamMember(teamId) && request.auth.uid == userId;
+          allow create, delete: if false;
+        }
+      }
+
+      match /hackathons/{hackathonId} {
+        allow read, write: if isTeamMember(teamId);
+
+        match /milestones/{milestoneId} {
+          allow read, write: if isTeamMember(teamId);
+        }
+      }
+
+      match /tasks/{taskId} {
+        allow read, write: if isTeamMember(teamId);
+      }
+
+      match /activities/{activityId} {
+        allow read: if isTeamMember(teamId);
+        allow write: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

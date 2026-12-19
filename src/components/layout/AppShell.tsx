@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import {
   Bell,
   CalendarDays,
   CheckSquare,
   LayoutDashboard,
+  LogOut,
   Menu,
   Moon,
   Plus,
@@ -19,8 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { CalyxLogo } from "@/components/ui/CalyxLogo";
-import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
+import { CreateTeamModal } from "@/components/modals/CreateTeamModal";
 import { useCalyx } from "@/lib/store/calyx-store";
 import { cn } from "@/lib/utils";
 
@@ -49,40 +49,31 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { currentMember, unreadCount, createTeamWithDeadline, theme, toggleTheme } =
-    useCalyx();
+  const router = useRouter();
+  const {
+    activeUsername,
+    authReady,
+    currentMember,
+    unreadCount,
+    theme,
+    toggleTheme,
+    logout,
+  } = useCalyx();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [createTeamOpen, setCreateTeamOpen] = useState(false);
-  const [newTeamName, setNewTeamName] = useState("");
-  const [deadlineTitle, setDeadlineTitle] = useState("");
-  const [deadlineDate, setDeadlineDate] = useState("2026-12-15");
-  const [teamMembersInput, setTeamMembersInput] = useState("");
-  const [teamNotes, setTeamNotes] = useState("");
+
+  useEffect(() => {
+    if (authReady && !activeUsername) {
+      router.replace("/onboarding");
+    }
+  }, [authReady, activeUsername, router]);
+
+  if (!authReady || !activeUsername) {
+    return <div className="min-h-screen bg-zinc-50 dark:bg-[#050708]" />;
+  }
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
-
-  const handleCreateTeam = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTeamName.trim() || !deadlineTitle.trim() || !deadlineDate) return;
-    const membersList = teamMembersInput
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    createTeamWithDeadline({
-      name: newTeamName.trim(),
-      deadlineTitle: deadlineTitle.trim(),
-      deadlineDate,
-      description: teamNotes.trim() || undefined,
-      members: membersList,
-    });
-    setNewTeamName("");
-    setDeadlineTitle("");
-    setDeadlineDate("2026-12-15");
-    setTeamMembersInput("");
-    setTeamNotes("");
-    setCreateTeamOpen(false);
-  };
 
   return (
     <div className="min-h-screen bg-white text-zinc-900 dark:bg-[#050708] dark:text-zinc-100 flex">
@@ -209,25 +200,34 @@ export function AppShell({
         </nav>
 
         <div className="border-t border-zinc-200 dark:border-[#142024] p-3">
-          <Link
-            href="/onboarding"
-            className="flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-zinc-100 dark:hover:bg-[#0D1619]"
-          >
+          <div className="flex items-center gap-2 rounded-lg px-2 py-2">
             <div
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
               style={{ backgroundColor: currentMember?.accentColor ?? "#0EA5E9" }}
             >
-              {currentMember?.avatarInitials ?? "CX"}
+              {currentMember?.avatarInitials ?? activeUsername.slice(0, 2).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
-                {currentMember?.displayName ?? "Guest"}
+                {currentMember?.displayName ?? activeUsername}
               </p>
               <p className="truncate text-[10px] text-zinc-500 dark:text-zinc-400">
-                {currentMember?.role ?? "Join Workspace"} · Switch
+                @{activeUsername} · Saved
               </p>
             </div>
-          </Link>
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                router.push("/onboarding");
+              }}
+              title="Sign out"
+              aria-label="Sign out"
+              className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#132024] dark:hover:text-rose-300 cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -330,9 +330,9 @@ export function AppShell({
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto">
           <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 6, scale: 0.996 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
             {children}
           </motion.div>
@@ -367,98 +367,10 @@ export function AppShell({
       </nav>
 
       {/* Create Team & Deadline Modal */}
-      <Modal
+      <CreateTeamModal
         open={createTeamOpen}
         onClose={() => setCreateTeamOpen(false)}
-        title="Create Team & Deadline"
-        subtitle="Create a new team and schedule its deadline on the shared calendar."
-      >
-        <form onSubmit={handleCreateTeam} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-zinc-700">
-              Team Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={newTeamName}
-              onChange={(e) => setNewTeamName(e.target.value)}
-              placeholder="e.g. Frontend Squad"
-              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-black focus:outline-none"
-            />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-700">
-                Deadline Title *
-              </label>
-              <input
-                type="text"
-                required
-                value={deadlineTitle}
-                onChange={(e) => setDeadlineTitle(e.target.value)}
-                placeholder="e.g. Prototype Submission"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-black focus:outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-700">
-                Deadline Date *
-              </label>
-              <input
-                type="date"
-                required
-                value={deadlineDate}
-                onChange={(e) => setDeadlineDate(e.target.value)}
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-black focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-zinc-700">
-              Team Members (comma separated)
-            </label>
-            <input
-              type="text"
-              value={teamMembersInput}
-              onChange={(e) => setTeamMembersInput(e.target.value)}
-              placeholder="e.g. Kevin, Shiloh, Aarav"
-              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-black focus:outline-none"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-zinc-700">
-              Notes
-            </label>
-            <textarea
-              rows={2}
-              value={teamNotes}
-              onChange={(e) => setTeamNotes(e.target.value)}
-              placeholder="Optional details about deliverables..."
-              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-black focus:outline-none"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200">
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => setCreateTeamOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" size="sm" variant="primary">
-              <Plus className="h-3.5 w-3.5" />
-              Create Team
-            </Button>
-          </div>
-        </form>
-      </Modal>
+      />
     </div>
   );
 }
