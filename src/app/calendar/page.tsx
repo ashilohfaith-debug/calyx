@@ -9,7 +9,7 @@ export default function CalendarPage() {
   return (
     <AppShell
       title="Shared Calendar"
-      subtitle="Live milestone schedule synced in Asia/Kolkata (IST)."
+      subtitle="Live milestone and team meeting schedule synced in Asia/Kolkata (IST)."
     >
       <ScrollReveal y={10}>
         <SharedCalendar />

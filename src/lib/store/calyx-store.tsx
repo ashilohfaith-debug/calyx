@@ -12,11 +12,13 @@ import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   onSnapshot,
   setDoc,
   updateDoc,
   writeBatch,
+  type FieldValue,
   type Unsubscribe,
 } from "firebase/firestore";
 import { verifyLocalAccount } from "@/lib/auth/local-accounts";
@@ -164,6 +166,16 @@ function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
     if (value !== undefined) {
       out[key as keyof T] = value as T[keyof T];
     }
+  }
+  return out;
+}
+
+function toUpdatePayload(
+  obj: Record<string, unknown>
+): Record<string, unknown | FieldValue> {
+  const out: Record<string, unknown | FieldValue> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    out[key] = value === undefined ? deleteField() : value;
   }
   return out;
 }
@@ -766,7 +778,7 @@ export function CalyxStoreProvider({
     }));
     if (db && firebaseUid) {
       const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
-      void updateDoc(ref, stripUndefined({ ...updates, updatedAt: now })).catch(
+      void updateDoc(ref, toUpdatePayload({ ...updates, updatedAt: now })).catch(
         (err) => reportError("Update hackathon failed", err)
       );
     }
@@ -852,7 +864,7 @@ export function CalyxStoreProvider({
         "milestones",
         id
       );
-      void updateDoc(ref, stripUndefined({ ...updates, updatedAt: now })).catch(
+      void updateDoc(ref, toUpdatePayload({ ...updates, updatedAt: now })).catch(
         (err) => reportError("Update milestone failed", err)
       );
     }
@@ -922,7 +934,7 @@ export function CalyxStoreProvider({
     }));
     if (db && firebaseUid) {
       const ref = doc(db, "teams", TEAM_ID, "tasks", id);
-      void updateDoc(ref, stripUndefined({ ...updates, updatedAt: now })).catch(
+      void updateDoc(ref, toUpdatePayload({ ...updates, updatedAt: now })).catch(
         (err) => reportError("Update task failed", err)
       );
     }
@@ -994,7 +1006,7 @@ export function CalyxStoreProvider({
     }));
     if (db && firebaseUid) {
       const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
-      void updateDoc(ref, stripUndefined({ ...updates, updatedAt: now })).catch(
+      void updateDoc(ref, toUpdatePayload({ ...updates, updatedAt: now })).catch(
         (err) => reportError("Update meeting failed", err)
       );
     }
@@ -1056,7 +1068,7 @@ export function CalyxStoreProvider({
     }));
     if (db && firebaseUid) {
       const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
-      void updateDoc(ref, stripUndefined({ ...updates, updatedAt: now })).catch(
+      void updateDoc(ref, toUpdatePayload({ ...updates, updatedAt: now })).catch(
         (err) => reportError("Update research failed", err)
       );
     }

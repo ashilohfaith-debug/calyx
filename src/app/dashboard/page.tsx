@@ -6,6 +6,8 @@ import {
   ArrowUpRight,
   BookOpen,
   CalendarClock,
+  CalendarDays,
+  CheckSquare,
   Clock,
   Plus,
   Trophy,
@@ -40,11 +42,13 @@ import {
   formatISTDateTime,
   getDaysRemainingIST,
 } from "@/lib/dates/ist";
+import { playStamp } from "@/lib/sound/sfx";
 import { useCalyx } from "@/lib/store/calyx-store";
 
 export default function DashboardPage() {
   const {
     hackathons,
+    teams,
     milestones,
     tasks,
     meetings,
@@ -72,13 +76,59 @@ export default function DashboardPage() {
     }))
     .sort((a, b) => (a.daysRemaining ?? 999) - (b.daysRemaining ?? 999));
 
+  const completedMilestonesCount = milestones.filter(
+    (m) => m.status === "completed"
+  ).length;
+  const activeMilestonesTotal = pendingMilestones.length + completedMilestonesCount;
+  const milestoneProgressPct =
+    activeMilestonesTotal > 0
+      ? Math.round((completedMilestonesCount / activeMilestonesTotal) * 100)
+      : 0;
+
+  const completedTasksCount = tasks.filter(
+    (t) => t.status === "Completed"
+  ).length;
+  const taskProgressPct =
+    tasks.length > 0 ? Math.round((completedTasksCount / tasks.length) * 100) : 0;
+
+  const getMilestoneContext = (hackathonId: string) => {
+    const hack = hackathons.find((h) => h.id === hackathonId);
+    if (hack && !hackathonId.startsWith("team-")) {
+      return {
+        label: hack.name,
+        href: `/hackathons/${hack.id}`,
+        isTeamDeadline: false,
+      };
+    }
+    const team = teams.find((t) => t.id === hackathonId);
+    if (team || hackathonId.startsWith("team-")) {
+      return {
+        label: team?.name ?? "Team Deadline",
+        href: "/calendar",
+        isTeamDeadline: true,
+      };
+    }
+    return {
+      label: "Scheduled Milestone",
+      href: "/calendar",
+      isTeamDeadline: false,
+    };
+  };
+
   const nextDeadline = pendingMilestones[0];
-  const nextHackathon = nextDeadline
-    ? hackathons.find((h) => h.id === nextDeadline.hackathonId)
+  const nextContext = nextDeadline
+    ? getMilestoneContext(nextDeadline.hackathonId)
     : undefined;
 
   const openTasks = tasks.filter((t) => t.status !== "Completed");
   const upcomingMeetings = meetings.filter((m) => m.status === "scheduled");
+  const hasRealData =
+    hackathons.length > 0 ||
+    teams.length > 0 ||
+    milestones.length > 0 ||
+    tasks.length > 0 ||
+    meetings.length > 0 ||
+    research.length > 0;
 
   return (
     <AppShell
@@ -123,7 +173,7 @@ export default function DashboardPage() {
                 <p className="text-xs text-[#526270] dark:text-[#8FA3AD]">
                   {nextDeadline ? (
                     <>
-                      {nextHackathon?.name ?? "Scheduled Milestone"} ·{" "}
+                      {nextContext?.label ?? "Scheduled Milestone"} ·{" "}
                       <span className="font-mono text-[#0F172A] dark:text-[#F1F5F9]">
                         {nextDeadline.isAllDay
                           ? formatDateOnly(nextDeadline.dateOnly)
@@ -147,10 +197,14 @@ export default function DashboardPage() {
                         updateMilestoneStatus(nextDeadline.id, "completed")
                       }
                     />
-                    {nextHackathon && (
-                      <Link href={`/hackathons/${nextHackathon.id}`}>
+                    {nextContext && (
+                      <Link href={nextContext.href}>
                         <Button size="sm" variant="primary">
-                          Open Hackathon
+                          {nextContext.isTeamDeadline
+                            ? "View Calendar"
+                            : nextContext.href.startsWith("/hackathons/")
+                            ? "Open Hackathon"
+                            : "View Calendar"}
                           <ArrowUpRight className="h-3.5 w-3.5" />
                         </Button>
                       </Link>
@@ -176,6 +230,75 @@ export default function DashboardPage() {
             </div>
           </div>
         </HudFrame>
+
+        {/* Quick-action Row & Real Progress Indicators */}
+        {hasRealData && (
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/calendar">
+                <Button size="sm" variant="secondary">
+                  <CalendarDays className="h-3.5 w-3.5 text-[#0E7490] dark:text-[#5BB5C0]" />
+                  Calendar
+                </Button>
+              </Link>
+              <Link href="/tasks">
+                <Button size="sm" variant="secondary">
+                  <CheckSquare className="h-3.5 w-3.5 text-[#0E7490] dark:text-[#5BB5C0]" />
+                  Tasks
+                </Button>
+              </Link>
+              <Link href="/meetings">
+                <Button size="sm" variant="secondary">
+                  <Video className="h-3.5 w-3.5 text-[#0E7490] dark:text-[#5BB5C0]" />
+                  Meetings
+                </Button>
+              </Link>
+              <Link href="/research">
+                <Button size="sm" variant="secondary">
+                  <BookOpen className="h-3.5 w-3.5 text-[#0E7490] dark:text-[#5BB5C0]" />
+                  Research
+                </Button>
+              </Link>
+            </div>
+
+            {(activeMilestonesTotal > 0 || tasks.length > 0) && (
+              <div className="flex flex-wrap items-center gap-4">
+                {activeMilestonesTotal > 0 && (
+                  <div className="min-w-[140px] space-y-1">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-[#526270] dark:text-[#8FA3AD]">
+                      <span>Milestones</span>
+                      <span className="text-[#0F172A] dark:text-[#F1F5F9]">
+                        {completedMilestonesCount}/{activeMilestonesTotal} ({milestoneProgressPct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF3F5] dark:bg-[#111B1F]">
+                      <div
+                        className="h-full rounded-full bg-[#0E7490] dark:bg-[#5BB5C0] transition-all duration-300"
+                        style={{ width: `${milestoneProgressPct}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+                {tasks.length > 0 && (
+                  <div className="min-w-[140px] space-y-1">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-[#526270] dark:text-[#8FA3AD]">
+                      <span>Tasks</span>
+                      <span className="text-[#0F172A] dark:text-[#F1F5F9]">
+                        {completedTasksCount}/{tasks.length} ({taskProgressPct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF3F5] dark:bg-[#111B1F]">
+                      <div
+                        className="h-full rounded-full bg-[#0E7490] dark:bg-[#5BB5C0] transition-all duration-300"
+                        style={{ width: `${taskProgressPct}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* 3D Tilt KPI Bento Strip */}
         <StaggerGrid className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -234,7 +357,7 @@ export default function DashboardPage() {
             <Link href="/research" className="block h-full">
               <TiltCard className="p-4">
                 <p className="text-[11px] font-medium text-[#526270] dark:text-[#8FA3AD]">
-                  Research & Meets
+                  Research &amp; Meets
                 </p>
                 <div className="mt-2.5 flex items-baseline justify-between">
                   <NumberTicker
@@ -266,7 +389,7 @@ export default function DashboardPage() {
               </div>
               <Card className="divide-y divide-[#DCE3E7] dark:divide-[#182A30]">
                 {pendingMilestones.slice(0, 5).map((ms) => {
-                  const hack = hackathons.find((h) => h.id === ms.hackathonId);
+                  const context = getMilestoneContext(ms.hackathonId);
                   const owner = members.find((m) => m.id === ms.assignedMemberId);
                   const urgent =
                     ms.daysRemaining !== null && ms.daysRemaining <= 2;
@@ -278,21 +401,24 @@ export default function DashboardPage() {
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() =>
-                              updateMilestoneStatus(ms.id, "completed")
-                            }
+                            type="button"
+                            onClick={() => {
+                              playStamp();
+                              updateMilestoneStatus(ms.id, "completed");
+                            }}
                             title="Complete milestone"
-                            className="h-4 w-4 shrink-0 rounded-full border border-[#DCE3E7] dark:border-[#2C4750] hover:border-emerald-500 dark:hover:border-emerald-400 hover:bg-emerald-500/15 transition-colors cursor-pointer"
+                            aria-label={`Mark "${ms.title}" as completed`}
+                            className="h-4 w-4 shrink-0 rounded-full border border-[#DCE3E7] dark:border-[#182A30] hover:border-emerald-500 dark:hover:border-emerald-400 hover:bg-emerald-500/15 transition-colors cursor-pointer"
                           />
                           <Link
-                            href={`/hackathons/${ms.hackathonId}`}
+                            href={context.href}
                             className="truncate text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:text-[#0E7490] dark:hover:text-[#5BB5C0] transition-colors"
                           >
                             {ms.title}
                           </Link>
                         </div>
                         <p className="pl-6 truncate text-[11px] text-[#526270] dark:text-[#8FA3AD]">
-                          {hack?.name ?? "Scheduled"}
+                          {context.label}
                           {owner ? ` · ${owner.displayName}` : ""}
                         </p>
                       </div>
@@ -327,8 +453,9 @@ export default function DashboardPage() {
                 {openTasks.slice(0, 5).map((task) => {
                   const assignee = members.find((m) => m.id === task.assignedTo);
                   return (
-                    <div
+                    <Link
                       key={task.id}
+                      href="/tasks"
                       className="flex items-center justify-between gap-3 p-3.5 hover:bg-[#EEF3F5] dark:hover:bg-[#111B1F] transition-colors"
                     >
                       <div className="min-w-0 space-y-1">
@@ -343,7 +470,7 @@ export default function DashboardPage() {
                       <Badge tone={getPriorityTone(task.priority)}>
                         {task.priority}
                       </Badge>
-                    </div>
+                    </Link>
                   );
                 })}
                 {openTasks.length === 0 && (

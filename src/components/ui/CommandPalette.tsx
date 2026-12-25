@@ -19,13 +19,15 @@ import {
   Trophy,
   Users,
   Video,
+  X,
 } from "lucide-react";
+import { playClick } from "@/lib/sound/sfx";
 import { useCalyx } from "@/lib/store/calyx-store";
 import { cn } from "@/lib/utils";
 
 interface CommandAction {
   id: string;
-  group: "Navigate" | "Actions" | "Hackathons" | "Tasks" | "Meetings" | "Research";
+  group: "Navigate" | "Actions" | "Hackathons" | "Teams" | "Tasks" | "Meetings" | "Research";
   label: string;
   hint?: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -42,13 +44,24 @@ export function CommandPalette({
   onOpenCreateTeam: () => void;
 }) {
   const router = useRouter();
-  const { hackathons, tasks, meetings, research, theme, toggleTheme } = useCalyx();
+  const { hackathons, teams, tasks, meetings, research, theme, toggleTheme } = useCalyx();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [isMac, setIsMac] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const ua = navigator.platform || navigator.userAgent || "";
+      setIsMac(/mac|iphone|ipad|ipod/i.test(ua));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const actions = useMemo<CommandAction[]>(() => {
     const go = (path: string) => () => {
+      playClick();
       router.push(path);
       onClose();
     };
@@ -61,6 +74,7 @@ export function CommandPalette({
         hint: "Schedule on IST calendar",
         icon: Plus,
         run: () => {
+          playClick();
           onClose();
           onOpenCreateTeam();
         },
@@ -72,6 +86,7 @@ export function CommandPalette({
         hint: "Theme",
         icon: theme === "dark" ? Sun : Moon,
         run: () => {
+          playClick();
           toggleTheme();
           onClose();
         },
@@ -88,13 +103,24 @@ export function CommandPalette({
     ];
 
     for (const h of hackathons.slice(0, 6)) {
+      const isTeamId = h.id.startsWith("team-");
       base.push({
         id: `hack-${h.id}`,
-        group: "Hackathons",
+        group: isTeamId ? "Teams" : "Hackathons",
         label: h.name,
-        hint: h.lifecycleStatus,
-        icon: Trophy,
-        run: go(`/hackathons/${h.id}`),
+        hint: isTeamId ? "/team" : h.lifecycleStatus,
+        icon: isTeamId ? Users : Trophy,
+        run: go(isTeamId ? "/team" : `/hackathons/${h.id}`),
+      });
+    }
+    for (const tm of teams.slice(0, 5)) {
+      base.push({
+        id: `team-${tm.id}`,
+        group: "Teams",
+        label: tm.name,
+        hint: tm.deadlineTitle,
+        icon: Users,
+        run: go("/team"),
       });
     }
     for (const t of tasks.slice(0, 5)) {
@@ -129,7 +155,7 @@ export function CommandPalette({
     }
 
     return base;
-  }, [hackathons, tasks, meetings, research, theme, toggleTheme, router, onClose, onOpenCreateTeam]);
+  }, [hackathons, teams, tasks, meetings, research, theme, toggleTheme, router, onClose, onOpenCreateTeam]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -146,17 +172,31 @@ export function CommandPalette({
 
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const focusTimer = window.setTimeout(() => {
       setQuery("");
       setSelectedIndex(0);
       inputRef.current?.focus();
     }, 20);
-    return () => window.clearTimeout(focusTimer);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.clearTimeout(focusTimer);
+    };
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const activeEl = listRef.current?.querySelector<HTMLButtonElement>('[data-active="true"]');
+    activeEl?.scrollIntoView({ block: "nearest" });
+  }, [clampedIndex, open, filtered.length]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault();
+      playClick();
       onClose();
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -187,7 +227,10 @@ export function CommandPalette({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            onClick={onClose}
+            onClick={() => {
+              playClick();
+              onClose();
+            }}
             className="fixed inset-0 bg-[#0F172A]/35 dark:bg-black/75 backdrop-blur-sm"
           />
 
@@ -196,7 +239,7 @@ export function CommandPalette({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -6 }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-[#DCE3E7] bg-white shadow-2xl dark:border-[#182A30] dark:bg-[#0B1114]"
+            className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-[#DCE3E7] bg-[#FFFFFF] shadow-2xl dark:border-[#182A30] dark:bg-[#0B1114]"
           >
             <div className="flex items-center gap-2.5 border-b border-[#DCE3E7] px-4 py-3 dark:border-[#182A30]">
               <Search className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0] shrink-0" />
@@ -207,15 +250,30 @@ export function CommandPalette({
                   setQuery(e.target.value);
                   setSelectedIndex(0);
                 }}
-                placeholder="Jump to page, hackathon, meeting, research, or action..."
+                placeholder="Jump to page, hackathon, team, meeting, or action..."
                 className="w-full bg-transparent text-xs text-[#0F172A] placeholder:text-[#526270]/70 focus:outline-none dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/70"
               />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    setQuery("");
+                    setSelectedIndex(0);
+                    inputRef.current?.focus();
+                  }}
+                  aria-label="Clear search"
+                  className="rounded p-0.5 text-[#526270] hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#111B1F] dark:hover:text-[#F1F5F9] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
               <kbd className="rounded border border-[#DCE3E7] bg-[#EEF3F5] px-1.5 py-0.5 font-mono text-[10px] text-[#526270] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#8FA3AD]">
                 ESC
               </kbd>
             </div>
 
-            <div className="max-h-[340px] overflow-y-auto p-2">
+            <div ref={listRef} className="max-h-[340px] overflow-y-auto p-2">
               {filtered.length === 0 ? (
                 <p className="py-10 text-center text-xs text-[#526270] dark:text-[#8FA3AD]">
                   No matches for &ldquo;{query}&rdquo;
@@ -229,6 +287,7 @@ export function CommandPalette({
                       <button
                         key={item.id}
                         type="button"
+                        data-active={active ? "true" : undefined}
                         onMouseEnter={() => setSelectedIndex(idx)}
                         onClick={item.run}
                         className={cn(
@@ -265,9 +324,13 @@ export function CommandPalette({
               )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-[#DCE3E7] bg-[#F6F8F9] px-4 py-2 text-[10px] text-[#526270] dark:border-[#182A30] dark:bg-[#070C0E] dark:text-[#8FA3AD]">
-              <span className="inline-flex items-center gap-1">
-                <Command className="h-3 w-3" /> Quick Navigate
+            <div className="flex items-center justify-between gap-2 border-t border-[#DCE3E7] bg-[#F6F8F9] px-4 py-2 text-[10px] text-[#526270] dark:border-[#182A30] dark:bg-[#070C0E] dark:text-[#8FA3AD]">
+              <span className="inline-flex items-center gap-1.5">
+                <Command className="h-3 w-3 text-[#0E7490] dark:text-[#5BB5C0]" />
+                <span>Quick Navigate</span>
+                <kbd className="rounded border border-[#DCE3E7] bg-[#FFFFFF] px-1 py-0.2 font-mono text-[9px] text-[#526270] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#8FA3AD]">
+                  {isMac ? "⌘K" : "Ctrl K"}
+                </kbd>
               </span>
               <span className="font-mono">↑↓ move · ↵ open</span>
             </div>

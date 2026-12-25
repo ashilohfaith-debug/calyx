@@ -1,16 +1,21 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  AlertTriangle,
   Bell,
   Clock,
   Cloud,
+  Keyboard,
+  Moon,
   RotateCcw,
   ShieldAlert,
+  Sun,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { AnimatedTabs } from "@/components/motion/AnimatedTabs";
 import { HudFrame } from "@/components/motion/HudFrame";
 import { TiltCard } from "@/components/motion/TiltCard";
 import { Badge } from "@/components/ui/Badge";
@@ -53,8 +58,29 @@ const SYNC_STATUS_META: Record<
   },
 };
 
+const KEYBOARD_SHORTCUTS = [
+  {
+    keys: ["Ctrl", "K"],
+    altKeys: ["Cmd", "K"],
+    title: "Command Palette",
+    description: "Quick-jump to pages, hackathons, tasks, meetings, and actions.",
+  },
+  {
+    keys: ["ESC"],
+    title: "Close Modals",
+    description: "Dismiss active dialogs, forms, and the command palette.",
+  },
+  {
+    keys: ["Enter"],
+    title: "Add Member Chip",
+    description: "Confirm a teammate name while creating a team & deadline.",
+  },
+];
+
 export default function SettingsPage() {
   const {
+    theme,
+    toggleTheme,
     currentMember,
     syncStatus,
     syncError,
@@ -64,13 +90,20 @@ export default function SettingsPage() {
 
   const [sfxEnabled, setSfxEnabledState] = useState(false);
   const [sfxHydrated, setSfxHydrated] = useState(false);
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const clearTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setSfxEnabledState(isSfxEnabled());
       setSfxHydrated(true);
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current);
+      }
+    };
   }, []);
 
   const handleToggleSfx = () => {
@@ -83,8 +116,37 @@ export default function SettingsPage() {
   };
 
   const handleToggleFcm = () => {
-    playClick();
     toggleFcmPreference();
+  };
+
+  const handleSelectTheme = (next: "light" | "dark") => {
+    if (next === theme) return;
+    playClick();
+    toggleTheme();
+  };
+
+  const disarmClear = () => {
+    if (clearTimerRef.current !== null) {
+      window.clearTimeout(clearTimerRef.current);
+      clearTimerRef.current = null;
+    }
+    setConfirmingClear(false);
+  };
+
+  const handleClearClick = () => {
+    if (!confirmingClear) {
+      setConfirmingClear(true);
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current);
+      }
+      clearTimerRef.current = window.setTimeout(() => {
+        setConfirmingClear(false);
+        clearTimerRef.current = null;
+      }, 5000);
+      return;
+    }
+    disarmClear();
+    resetDemoWorkspace();
   };
 
   const syncMeta = SYNC_STATUS_META[syncStatus];
@@ -92,7 +154,7 @@ export default function SettingsPage() {
   return (
     <AppShell
       title="Settings"
-      subtitle="Notifications, tactile audio, timezone, and sync diagnostics."
+      subtitle="Appearance, audio, shortcuts, notifications, and sync diagnostics."
     >
       <div className="space-y-6 max-w-2xl">
         {/* Preferences HUD */}
@@ -100,6 +162,35 @@ export default function SettingsPage() {
           label="PREFERENCES"
           className="divide-y divide-[#DCE3E7] dark:divide-[#182A30]"
         >
+          {/* Appearance / Theme selector */}
+          <div className="p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                {theme === "dark" ? (
+                  <Moon className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0]" />
+                ) : (
+                  <Sun className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0]" />
+                )}
+                <h2 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  Appearance Theme
+                </h2>
+              </div>
+              <p className="text-xs text-[#526270] dark:text-[#8FA3AD]">
+                Switch between Precision Slate light mode and Calyx Teal dark mode.
+              </p>
+            </div>
+            <AnimatedTabs
+              layoutId="settings-theme-tab"
+              value={theme}
+              onChange={handleSelectTheme}
+              items={[
+                { value: "light", label: "Light" },
+                { value: "dark", label: "Dark" },
+              ]}
+              className="self-start sm:self-auto shrink-0"
+            />
+          </div>
+
           {/* Tactile UI Sound Effects (SFX) */}
           <div className="p-5 flex items-start justify-between gap-4">
             <div className="space-y-1">
@@ -169,6 +260,76 @@ export default function SettingsPage() {
           </div>
         </HudFrame>
 
+        {/* Keyboard Shortcuts Reference */}
+        <HudFrame
+          label="SHORTCUTS"
+          className="divide-y divide-[#DCE3E7] dark:divide-[#182A30]"
+        >
+          <div className="p-5 pb-3.5 flex items-center gap-2">
+            <Keyboard className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0]" />
+            <div>
+              <h2 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                Keyboard Shortcuts
+              </h2>
+              <p className="text-[11px] text-[#526270] dark:text-[#8FA3AD]">
+                Built-in power-user controls for faster workspace navigation.
+              </p>
+            </div>
+          </div>
+          {KEYBOARD_SHORTCUTS.map((shortcut) => (
+            <div
+              key={shortcut.title}
+              className="px-5 py-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="space-y-0.5 min-w-0">
+                <p className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                  {shortcut.title}
+                </p>
+                <p className="text-[11px] text-[#526270] dark:text-[#8FA3AD]">
+                  {shortcut.description}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="inline-flex items-center gap-1">
+                  {shortcut.keys.map((key, idx) => (
+                    <React.Fragment key={key}>
+                      {idx > 0 && (
+                        <span className="font-mono text-[10px] text-[#526270] dark:text-[#8FA3AD]">
+                          +
+                        </span>
+                      )}
+                      <kbd className="rounded-md border border-[#DCE3E7] bg-[#EEF3F5] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0F172A] shadow-[0_1px_0_0_rgba(15,23,42,0.06)] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#5BB5C0] dark:shadow-none">
+                        {key}
+                      </kbd>
+                    </React.Fragment>
+                  ))}
+                </span>
+                {shortcut.altKeys && (
+                  <>
+                    <span className="font-mono text-[10px] text-[#526270]/70 dark:text-[#8FA3AD]/70">
+                      /
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      {shortcut.altKeys.map((key, idx) => (
+                        <React.Fragment key={key}>
+                          {idx > 0 && (
+                            <span className="font-mono text-[10px] text-[#526270] dark:text-[#8FA3AD]">
+                              +
+                            </span>
+                          )}
+                          <kbd className="rounded-md border border-[#DCE3E7] bg-[#EEF3F5] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0F172A] shadow-[0_1px_0_0_rgba(15,23,42,0.06)] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#5BB5C0] dark:shadow-none">
+                            {key}
+                          </kbd>
+                        </React.Fragment>
+                      ))}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </HudFrame>
+
         {/* Diagnostics & Sync HUD */}
         <HudFrame
           label="DIAGNOSTICS"
@@ -218,20 +379,40 @@ export default function SettingsPage() {
         </HudFrame>
 
         {/* Clear Local Workspace */}
-        <TiltCard maxTilt={3} className="p-5">
-          <div className="flex items-center justify-between gap-4">
+        <TiltCard
+          maxTilt={3}
+          className={`p-5 transition-colors ${
+            confirmingClear
+              ? "border-rose-300 dark:border-rose-500/50"
+              : ""
+          }`}
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
               <h2 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Clear Local Workspace Data
               </h2>
               <p className="text-xs text-[#526270] dark:text-[#8FA3AD]">
-                Remove all locally stored hackathons, milestones, tasks, and team entries.
+                {confirmingClear
+                  ? "Click again within 5 seconds to clear all local workspace entries from this view."
+                  : "Remove all locally stored hackathons, milestones, tasks, and team entries."}
               </p>
             </div>
-            <Button size="sm" variant="danger" onClick={resetDemoWorkspace}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              Clear
-            </Button>
+            <div className="flex items-center gap-2 shrink-0">
+              {confirmingClear && (
+                <Button size="sm" variant="ghost" onClick={disarmClear}>
+                  Cancel
+                </Button>
+              )}
+              <Button size="sm" variant="danger" onClick={handleClearClick}>
+                {confirmingClear ? (
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                ) : (
+                  <RotateCcw className="h-3.5 w-3.5" />
+                )}
+                {confirmingClear ? "Confirm Clear?" : "Clear"}
+              </Button>
+            </div>
           </div>
         </TiltCard>
       </div>

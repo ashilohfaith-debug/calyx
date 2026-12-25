@@ -1,9 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, KeyRound, ShieldCheck, User } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  ShieldCheck,
+  User,
+} from "lucide-react";
 import { CalyxLogo } from "@/components/ui/CalyxLogo";
 import { Button } from "@/components/ui/Button";
 import { AmbientMesh } from "@/components/motion/AmbientMesh";
@@ -20,8 +28,13 @@ export default function OnboardingPage() {
   const { activeUsername, authReady, loginWithPassword } = useCalyx();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+
+  const passwordInputRef = useRef<HTMLInputElement>(null);
 
   const selectedAccount = LOCAL_TEAM_ACCOUNTS.find(
     (a) => a.username === username.trim().toLowerCase()
@@ -34,14 +47,38 @@ export default function OnboardingPage() {
     }
   }, [authReady, activeUsername, router]);
 
+  const handleSelectMember = (memberUsername: string) => {
+    playClick();
+    setUsername(memberUsername);
+    setError(null);
+    window.setTimeout(() => {
+      passwordInputRef.current?.focus();
+    }, 0);
+  };
+
+  const handleCapsLockCheck = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    setCapsLockOn(e.getModifierState("CapsLock"));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
+
+    if (!username.trim() || !password) {
+      setError("Please select a member and enter your passcode.");
+      setShakeKey((k) => k + 1);
+      return;
+    }
+
     setSubmitting(true);
     const result = loginWithPassword(username, password);
     if (!result.ok) {
       setError(result.error ?? "Invalid credentials.");
+      setShakeKey((k) => k + 1);
       setSubmitting(false);
+      passwordInputRef.current?.focus();
+      passwordInputRef.current?.select();
       return;
     }
     playStamp();
@@ -88,8 +125,17 @@ export default function OnboardingPage() {
           </motion.p>
         </div>
 
-        {/* Dynamic-Accent BorderBeam Card */}
-        <div className="relative rounded-2xl border border-[#DCE3E7] dark:border-[#182A30] bg-[#FFFFFF]/95 dark:bg-[#0B1114]/95 shadow-2xl backdrop-blur-xl">
+        {/* Dynamic-Accent BorderBeam Card with subtle shake on error */}
+        <motion.div
+          key={shakeKey}
+          animate={
+            shakeKey > 0
+              ? { x: [0, -8, 8, -6, 6, -3, 3, 0] }
+              : { x: 0 }
+          }
+          transition={{ duration: 0.38, ease: "easeInOut" }}
+          className="relative rounded-2xl border border-[#DCE3E7] dark:border-[#182A30] bg-[#FFFFFF]/95 dark:bg-[#0B1114]/95 shadow-2xl backdrop-blur-xl"
+        >
           <BorderBeam duration={8} colorFrom={activeAccent} colorTo="#0E7490" />
 
           <div className="relative z-10 p-6">
@@ -106,13 +152,10 @@ export default function OnboardingPage() {
                     <motion.button
                       key={acc.username}
                       type="button"
+                      aria-pressed={selected}
                       whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.95 }}
-                      onClick={() => {
-                        playClick();
-                        setUsername(acc.username);
-                        setError(null);
-                      }}
+                      onClick={() => handleSelectMember(acc.username)}
                       className={`relative flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-[11px] font-semibold transition-all cursor-pointer ${
                         selected
                           ? "border-[#0E7490] bg-[#0E7490] text-white shadow-md dark:border-[#5BB5C0] dark:bg-[#111B1F] dark:text-[#F1F5F9]"
@@ -132,13 +175,18 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
               <div className="space-y-1.5">
                 <label
                   htmlFor="login-username"
                   className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]"
                 >
-                  <User className="h-3 w-3" style={{ color: activeAccent }} />
+                  <User
+                    className={`h-3 w-3 ${
+                      selectedAccount ? "" : "text-[#0E7490] dark:text-[#5BB5C0]"
+                    }`}
+                    style={selectedAccount ? { color: activeAccent } : undefined}
+                  />
                   Username
                 </label>
                 <input
@@ -146,7 +194,10 @@ export default function OnboardingPage() {
                   type="text"
                   required
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (error) setError(null);
+                  }}
                   placeholder="shiloh, kevin, or leela"
                   autoComplete="username"
                   className="h-10 w-full rounded-xl border border-[#DCE3E7] bg-[#F6F8F9] px-3.5 text-xs text-[#0F172A] placeholder:text-[#526270]/70 transition-all focus:border-[#0E7490] focus:bg-[#FFFFFF] focus:outline-none focus:ring-2 focus:ring-[#0E7490]/20 dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/60 dark:focus:border-[#5BB5C0] dark:focus:bg-[#0B1114] dark:focus:ring-[#5BB5C0]/20"
@@ -154,28 +205,75 @@ export default function OnboardingPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label
-                  htmlFor="login-password"
-                  className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]"
-                >
-                  <KeyRound className="h-3 w-3" style={{ color: activeAccent }} />
-                  Passcode
-                </label>
-                <input
-                  id="login-password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter passcode"
-                  autoComplete="current-password"
-                  className="h-10 w-full rounded-xl border border-[#DCE3E7] bg-[#F6F8F9] px-3.5 text-xs text-[#0F172A] placeholder:text-[#526270]/70 transition-all focus:border-[#0E7490] focus:bg-[#FFFFFF] focus:outline-none focus:ring-2 focus:ring-[#0E7490]/20 dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/60 dark:focus:border-[#5BB5C0] dark:focus:bg-[#0B1114] dark:focus:ring-[#5BB5C0]/20"
-                />
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="login-password"
+                    className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]"
+                  >
+                    <KeyRound
+                      className={`h-3 w-3 ${
+                        selectedAccount ? "" : "text-[#0E7490] dark:text-[#5BB5C0]"
+                      }`}
+                      style={selectedAccount ? { color: activeAccent } : undefined}
+                    />
+                    Passcode
+                  </label>
+                  <AnimatePresence>
+                    {capsLockOn && (
+                      <motion.span
+                        initial={{ opacity: 0, x: 4 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 4 }}
+                        className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-amber-600 dark:text-amber-300"
+                      >
+                        <AlertTriangle className="h-3 w-3" />
+                        Caps Lock
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </div>
+                <div className="relative">
+                  <input
+                    ref={passwordInputRef}
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    onKeyDown={handleCapsLockCheck}
+                    onKeyUp={handleCapsLockCheck}
+                    onBlur={() => setCapsLockOn(false)}
+                    placeholder="Enter passcode"
+                    autoComplete="current-password"
+                    className="h-10 w-full rounded-xl border border-[#DCE3E7] bg-[#F6F8F9] pl-3.5 pr-10 text-xs text-[#0F172A] placeholder:text-[#526270]/70 transition-all focus:border-[#0E7490] focus:bg-[#FFFFFF] focus:outline-none focus:ring-2 focus:ring-[#0E7490]/20 dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/60 dark:focus:border-[#5BB5C0] dark:focus:bg-[#0B1114] dark:focus:ring-[#5BB5C0]/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setShowPassword((v) => !v);
+                      passwordInputRef.current?.focus();
+                    }}
+                    aria-label={showPassword ? "Hide passcode" : "Show passcode"}
+                    title={showPassword ? "Hide passcode" : "Show passcode"}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#526270] transition-colors hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#182A30] dark:hover:text-[#5BB5C0] cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-3.5 w-3.5" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <AnimatePresence>
                 {error && (
                   <motion.p
+                    role="alert"
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
@@ -203,7 +301,7 @@ export default function OnboardingPage() {
               </Magnetic>
             </form>
           </div>
-        </div>
+        </motion.div>
 
         <motion.div
           initial={{ opacity: 0 }}
