@@ -245,21 +245,21 @@ export function SharedCalendar() {
   return (
     <HudFrame label="IST SCHEDULE" className="mt-2 p-4 sm:p-5 space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-zinc-200/90 bg-zinc-50/90 p-2.5 dark:border-[#162226] dark:bg-[#070B0C]">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-[#DCE3E7] bg-[#EEF3F5]/75 p-2.5 dark:border-[#182A30] dark:bg-[#0B1114]">
         <div className="flex items-center gap-2.5">
-          <div className="inline-flex items-center rounded-lg border border-zinc-200 bg-white p-0.5 shadow-2xs dark:border-[#1B2C31] dark:bg-[#0D1518]">
+          <div className="inline-flex items-center rounded-lg border border-[#DCE3E7] bg-[#FFFFFF] p-0.5 shadow-2xs dark:border-[#182A30] dark:bg-[#111B1F]">
             <button
               type="button"
               onClick={() => navigate(-1)}
               aria-label="Previous"
-              className="rounded-md p-1.5 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#142226] dark:hover:text-[#9AD8E0] cursor-pointer"
+              className="rounded-md p-1.5 text-[#526270] transition-colors hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#182A30] dark:hover:text-[#F1F5F9] cursor-pointer"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={goToday}
-              className="rounded-md px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#7EC6D0] dark:hover:bg-[#142226] cursor-pointer"
+              className="rounded-md px-2.5 py-1 text-[11px] font-medium text-[#0F172A] transition-colors hover:bg-[#EEF3F5] dark:text-[#5BB5C0] dark:hover:bg-[#182A30] cursor-pointer"
             >
               Today
             </button>
@@ -267,12 +267,12 @@ export function SharedCalendar() {
               type="button"
               onClick={() => navigate(1)}
               aria-label="Next"
-              className="rounded-md p-1.5 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#142226] dark:hover:text-[#9AD8E0] cursor-pointer"
+              className="rounded-md p-1.5 text-[#526270] transition-colors hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#182A30] dark:hover:text-[#F1F5F9] cursor-pointer"
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
-          <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-[#7EC6D0]">
+          <h2 className="text-sm font-semibold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
             {headerLabel}
           </h2>
         </div>
@@ -301,7 +301,7 @@ export function SharedCalendar() {
               {yearMonths.map((m) => (
                 <div
                   key={m.monthIndex}
-                  className="rounded-xl border border-zinc-200 bg-white p-3.5 transition-colors hover:border-zinc-300 dark:border-[#162226] dark:bg-[#070B0C] dark:hover:border-[#243B42]"
+                  className="rounded-xl border border-[#DCE3E7] bg-[#FFFFFF] p-3.5 transition-colors hover:border-[#0E7490]/40 dark:border-[#182A30] dark:bg-[#0B1114] dark:hover:border-[#5BB5C0]/40"
                 >
                   <button
                     type="button"
@@ -310,10 +310,10 @@ export function SharedCalendar() {
                       setCursor({ year: cursor.year, month: m.monthIndex, day: 1 });
                       setView("month");
                     }}
-                    className="mb-2.5 flex w-full items-center justify-between text-left text-xs font-semibold text-zinc-900 hover:text-sky-600 dark:text-cyan-400 dark:hover:text-cyan-300 cursor-pointer"
+                    className="mb-2.5 flex w-full items-center justify-between text-left text-xs font-semibold text-[#0F172A] hover:text-[#0E7490] dark:text-[#5BB5C0] dark:hover:text-[#F1F5F9] cursor-pointer"
                   >
                     <span>{m.name}</span>
-                    <span className="font-mono text-[10px] font-normal text-zinc-400 dark:text-zinc-500">
+                    <span className="font-mono text-[10px] font-normal text-[#526270] dark:text-[#8FA3AD]">
                       {cursor.year}
                     </span>
                   </button>
@@ -321,7 +321,7 @@ export function SharedCalendar() {
                     {WEEKDAY_INITIALS.map((w, idx) => (
                       <span
                         key={idx}
-                        className="text-center font-mono text-[9px] font-medium text-zinc-400 dark:text-zinc-500"
+                        className="text-center font-mono text-[9px] font-medium text-[#526270] dark:text-[#8FA3AD]"
                       >
                         {w}
                       </span>
@@ -359,10 +359,10 @@ export function SharedCalendar() {
                           }}
                           className={`relative flex h-6 items-center justify-center rounded-full text-[10px] font-mono transition-colors cursor-pointer ${
                             isToday
-                              ? "bg-zinc-900 text-white font-semibold shadow-sm dark:bg-[#5BB5C0] dark:text-[#041013]"
+                              ? "bg-[#0E7490] text-white font-semibold shadow-sm dark:bg-[#5BB5C0] dark:text-[#050809]"
                               : hasEvents
-                              ? "bg-sky-50 text-sky-700 font-semibold border border-sky-200 hover:bg-sky-100 dark:bg-[#0D3840] dark:text-[#9AD8E0] dark:border-[#1B535E] dark:hover:bg-[#134E5E]"
-                              : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-[#101A1D]"
+                              ? "bg-[#0E7490]/10 text-[#0E7490] font-semibold border border-[#0E7490]/30 hover:bg-[#0E7490]/20 dark:bg-[#5BB5C0]/15 dark:text-[#5BB5C0] dark:border-[#5BB5C0]/35 dark:hover:bg-[#5BB5C0]/25"
+                              : "text-[#0F172A] hover:bg-[#EEF3F5] dark:text-[#F1F5F9] dark:hover:bg-[#111B1F]"
                           }`}
                         >
                           {cell.dayNum}
@@ -377,12 +377,12 @@ export function SharedCalendar() {
 
           {/* Month View */}
           {view === "month" && (
-            <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-[#162226] dark:bg-[#06090A]">
-              <div className="grid grid-cols-7 border-b border-zinc-200 bg-zinc-50 dark:border-[#162226] dark:bg-[#0A1012]">
+            <div className="overflow-hidden rounded-xl border border-[#DCE3E7] bg-[#FFFFFF] dark:border-[#182A30] dark:bg-[#0B1114]">
+              <div className="grid grid-cols-7 border-b border-[#DCE3E7] bg-[#EEF3F5]/75 dark:border-[#182A30] dark:bg-[#111B1F]">
                 {WEEKDAYS.map((day) => (
                   <div
                     key={day}
-                    className="px-2 py-2 text-center font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-cyan-400/80"
+                    className="px-2 py-2 text-center font-mono text-[10px] font-medium uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]"
                   >
                     {day}
                   </div>
@@ -396,13 +396,13 @@ export function SharedCalendar() {
                   return (
                     <div
                       key={`${cell.dateStr}-${idx}`}
-                      className={`min-h-[96px] border-b border-r border-zinc-200 dark:border-[#121D20] p-1.5 transition-colors ${
+                      className={`min-h-[96px] border-b border-r border-[#DCE3E7] dark:border-[#182A30] p-1.5 transition-colors ${
                         cell.inMonth
-                          ? "bg-white dark:bg-[#06090A]"
-                          : "bg-zinc-50/80 opacity-60 dark:bg-[#040607] dark:opacity-45"
+                          ? "bg-[#FFFFFF] dark:bg-[#0B1114]"
+                          : "bg-[#F6F8F9] opacity-65 dark:bg-[#050809] dark:opacity-55"
                       } ${
                         isToday
-                          ? "ring-1 ring-inset ring-sky-400 bg-sky-50/40 dark:ring-cyan-400/70 dark:bg-teal-950/30"
+                          ? "ring-1 ring-inset ring-[#0E7490] bg-[#0E7490]/5 dark:ring-[#5BB5C0]/70 dark:bg-[#5BB5C0]/10"
                           : ""
                       }`}
                     >
@@ -410,10 +410,10 @@ export function SharedCalendar() {
                         <span
                           className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] ${
                             isToday
-                              ? "bg-zinc-900 font-semibold text-white shadow-sm dark:bg-[#5BB5C0] dark:text-[#041013]"
+                              ? "bg-[#0E7490] font-semibold text-white shadow-sm dark:bg-[#5BB5C0] dark:text-[#050809]"
                               : hasEvents
-                              ? "bg-sky-50 text-sky-700 font-semibold border border-sky-200 dark:bg-[#0D3840] dark:text-[#9AD8E0] dark:border-[#1B535E]"
-                              : "text-zinc-600 dark:text-zinc-400"
+                              ? "bg-[#0E7490]/10 text-[#0E7490] font-semibold border border-[#0E7490]/30 dark:bg-[#5BB5C0]/15 dark:text-[#5BB5C0] dark:border-[#5BB5C0]/35"
+                              : "text-[#526270] dark:text-[#8FA3AD]"
                           }`}
                         >
                           {cell.dayNum}
@@ -430,10 +430,10 @@ export function SharedCalendar() {
                             }}
                             className={`w-full truncate rounded px-1.5 py-1 text-left text-[10px] font-medium transition-colors cursor-pointer ${
                               ms.status === "completed"
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200 line-through dark:bg-[#0B2D33] dark:text-[#7EC6D0] dark:border-[#164952]"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200 line-through dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/25"
                                 : ms.status === "cancelled"
-                                ? "bg-rose-50 text-rose-600 border border-rose-200 line-through dark:bg-[#131E22] dark:text-zinc-400 dark:border-[#1B2C31]"
-                                : "bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 dark:bg-[#11424C] dark:text-[#CBECEF] dark:border-[#1D606D] dark:hover:bg-[#15525E]"
+                                ? "bg-rose-50 text-rose-700 border border-rose-200 line-through dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/25"
+                                : "bg-[#0E7490]/10 text-[#0E7490] border border-[#0E7490]/25 hover:bg-[#0E7490]/20 dark:bg-[#5BB5C0]/15 dark:text-[#F1F5F9] dark:border-[#5BB5C0]/35 dark:hover:bg-[#5BB5C0]/25"
                             }`}
                           >
                             {ms.title}
@@ -458,19 +458,19 @@ export function SharedCalendar() {
                     key={cell.dateStr}
                     className={`min-h-[180px] rounded-xl border p-2.5 space-y-2 ${
                       isToday
-                        ? "border-sky-300 bg-sky-50/40 dark:border-cyan-400/60 dark:bg-teal-950/30"
-                        : "border-zinc-200 bg-white dark:border-[#162226] dark:bg-[#070B0C]"
+                        ? "border-[#0E7490] bg-[#0E7490]/5 dark:border-[#5BB5C0]/70 dark:bg-[#5BB5C0]/10"
+                        : "border-[#DCE3E7] bg-[#FFFFFF] dark:border-[#182A30] dark:bg-[#0B1114]"
                     }`}
                   >
-                    <div className="flex items-center justify-between border-b border-zinc-200 dark:border-[#162226] pb-1.5">
-                      <span className="font-mono text-[10px] uppercase text-zinc-500 dark:text-cyan-400/80">
+                    <div className="flex items-center justify-between border-b border-[#DCE3E7] dark:border-[#182A30] pb-1.5">
+                      <span className="font-mono text-[10px] uppercase text-[#526270] dark:text-[#8FA3AD]">
                         {cell.weekday}
                       </span>
                       <span
                         className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-semibold ${
                           isToday
-                            ? "bg-zinc-900 text-white shadow-sm dark:bg-[#5BB5C0] dark:text-[#041013]"
-                            : "text-zinc-700 dark:text-zinc-300"
+                            ? "bg-[#0E7490] text-white shadow-sm dark:bg-[#5BB5C0] dark:text-[#050809]"
+                            : "text-[#0F172A] dark:text-[#F1F5F9]"
                         }`}
                       >
                         {cell.dayNum}
@@ -487,17 +487,17 @@ export function SharedCalendar() {
                           }}
                           className={`w-full rounded-lg border p-2 text-left text-[11px] font-medium transition-colors cursor-pointer ${
                             ms.status === "completed"
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 line-through dark:border-[#164952] dark:bg-[#0B2D33] dark:text-[#7EC6D0]"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 line-through dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300"
                               : ms.status === "cancelled"
-                              ? "border-rose-200 bg-rose-50 text-rose-600 line-through dark:border-[#1B2C31] dark:bg-[#131E22] dark:text-zinc-400"
-                              : "border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-teal-500/40 dark:bg-teal-600/25 dark:text-cyan-100 dark:hover:bg-teal-600/40"
+                              ? "border-rose-200 bg-rose-50 text-rose-700 line-through dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300"
+                              : "border-[#0E7490]/25 bg-[#0E7490]/10 text-[#0E7490] hover:bg-[#0E7490]/20 dark:border-[#5BB5C0]/35 dark:bg-[#5BB5C0]/15 dark:text-[#F1F5F9] dark:hover:bg-[#5BB5C0]/25"
                           }`}
                         >
                           {ms.title}
                         </button>
                       ))}
                       {dayEvents.length === 0 && (
-                        <p className="pt-4 text-center text-[10px] text-zinc-400 dark:text-zinc-600">
+                        <p className="pt-4 text-center text-[10px] text-[#526270]/60 dark:text-[#8FA3AD]/50">
                           —
                         </p>
                       )}
@@ -510,9 +510,9 @@ export function SharedCalendar() {
 
           {/* Agenda View */}
           {view === "agenda" && (
-            <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white dark:divide-[#162226] dark:border-[#162226] dark:bg-[#070B0C]">
+            <div className="divide-y divide-[#DCE3E7] rounded-xl border border-[#DCE3E7] bg-[#FFFFFF] dark:divide-[#182A30] dark:border-[#182A30] dark:bg-[#0B1114]">
               {agendaMilestones.length === 0 ? (
-                <p className="p-8 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="p-8 text-center text-xs text-[#526270] dark:text-[#8FA3AD]">
                   No milestones scheduled yet.
                 </p>
               ) : (
@@ -532,21 +532,21 @@ export function SharedCalendar() {
                         playClick();
                         setSelectedId(ms.id);
                       }}
-                      className="flex w-full items-center justify-between gap-4 p-4 text-left transition-colors cursor-pointer hover:bg-zinc-50 dark:hover:bg-teal-950/35"
+                      className="flex w-full items-center justify-between gap-4 p-4 text-left transition-colors cursor-pointer hover:bg-[#EEF3F5] dark:hover:bg-[#111B1F]"
                     >
                       <div className="min-w-0 space-y-1">
                         <p
                           className={`text-xs font-medium ${
                             ms.status === "completed"
-                              ? "line-through text-zinc-400 dark:text-zinc-500"
+                              ? "line-through text-[#526270]/70 dark:text-[#8FA3AD]/60"
                               : ms.status === "cancelled"
-                              ? "line-through text-zinc-400 dark:text-zinc-500"
-                              : "text-zinc-900 dark:text-zinc-100"
+                              ? "line-through text-[#526270]/70 dark:text-[#8FA3AD]/60"
+                              : "text-[#0F172A] dark:text-[#F1F5F9]"
                           }`}
                         >
                           {ms.title}
                         </p>
-                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        <p className="text-[11px] text-[#526270] dark:text-[#8FA3AD]">
                           {hack?.name ?? "Team Deadline"} ·{" "}
                           <span className="font-mono">
                             {ms.isAllDay
@@ -607,7 +607,7 @@ export function SharedCalendar() {
                     )
                   : selected.status}
               </Badge>
-              <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+              <span className="font-mono text-xs text-[#526270] dark:text-[#8FA3AD]">
                 {selected.isAllDay
                   ? formatDateOnly(selected.dateOnly)
                   : `${formatISTDateTime(selected.dueAt)} IST`}
@@ -615,21 +615,21 @@ export function SharedCalendar() {
             </div>
 
             {selected.description && (
-              <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+              <p className="text-xs leading-relaxed text-[#0F172A] dark:text-[#F1F5F9]">
                 {selected.description}
               </p>
             )}
 
             {selectedOwner && (
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-[#526270] dark:text-[#8FA3AD]">
                 Assigned to{" "}
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                   {selectedOwner.displayName}
                 </span>
               </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-200 dark:border-[#162226]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DCE3E7] dark:border-[#182A30]">
               <div className="flex items-center gap-2">
                 <TactileStampButton
                   stamped={selected.status === "completed"}

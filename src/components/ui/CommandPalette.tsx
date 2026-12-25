@@ -188,7 +188,7 @@ export function CommandPalette({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/45 dark:bg-black/75 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#0F172A]/35 dark:bg-black/75 backdrop-blur-sm"
           />
 
           <motion.div
@@ -196,10 +196,10 @@ export function CommandPalette({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -6 }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-[#1E333A] dark:bg-[#090E10]"
+            className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-[#DCE3E7] bg-white shadow-2xl dark:border-[#182A30] dark:bg-[#0B1114]"
           >
-            <div className="flex items-center gap-2.5 border-b border-zinc-200 px-4 py-3 dark:border-[#182A30]">
-              <Search className="h-4 w-4 text-[#5BB5C0] shrink-0" />
+            <div className="flex items-center gap-2.5 border-b border-[#DCE3E7] px-4 py-3 dark:border-[#182A30]">
+              <Search className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0] shrink-0" />
               <input
                 ref={inputRef}
                 value={query}
@@ -208,16 +208,16 @@ export function CommandPalette({
                   setSelectedIndex(0);
                 }}
                 placeholder="Jump to page, hackathon, meeting, research, or action..."
-                className="w-full bg-transparent text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                className="w-full bg-transparent text-xs text-[#0F172A] placeholder:text-[#526270]/70 focus:outline-none dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/70"
               />
-              <kbd className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 dark:border-[#1E3137] dark:bg-[#0F181B]">
+              <kbd className="rounded border border-[#DCE3E7] bg-[#EEF3F5] px-1.5 py-0.5 font-mono text-[10px] text-[#526270] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#8FA3AD]">
                 ESC
               </kbd>
             </div>
 
             <div className="max-h-[340px] overflow-y-auto p-2">
               {filtered.length === 0 ? (
-                <p className="py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="py-10 text-center text-xs text-[#526270] dark:text-[#8FA3AD]">
                   No matches for &ldquo;{query}&rdquo;
                 </p>
               ) : (
@@ -232,17 +232,17 @@ export function CommandPalette({
                         onMouseEnter={() => setSelectedIndex(idx)}
                         onClick={item.run}
                         className={cn(
-                          "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-xs transition-colors cursor-pointer",
+                          "flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-xs transition-colors cursor-pointer",
                           active
-                            ? "bg-zinc-900 text-white dark:bg-[#134E5E] dark:text-white"
-                            : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-[#0E181C]"
+                            ? "border-[#0E7490] bg-[#0E7490] text-white dark:border-[#1F6A7D] dark:bg-[#134E5E] dark:text-white"
+                            : "border-transparent text-[#0F172A] hover:bg-[#EEF3F5] dark:text-[#F1F5F9] dark:hover:bg-[#111B1F]"
                         )}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
                           <Icon
                             className={cn(
                               "h-3.5 w-3.5 shrink-0",
-                              active ? "text-cyan-300" : "text-zinc-400"
+                              active ? "text-white/90 dark:text-[#5BB5C0]" : "text-[#526270] dark:text-[#8FA3AD]"
                             )}
                           />
                           <span className="truncate font-medium">{item.label}</span>
@@ -251,7 +251,7 @@ export function CommandPalette({
                           <span
                             className={cn(
                               "font-mono text-[10px]",
-                              active ? "text-white/75" : "text-zinc-400 dark:text-zinc-500"
+                              active ? "text-white/80" : "text-[#526270] dark:text-[#8FA3AD]"
                             )}
                           >
                             {item.hint ?? item.group}
@@ -265,7 +265,7 @@ export function CommandPalette({
               )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50/80 px-4 py-2 text-[10px] text-zinc-400 dark:border-[#182A30] dark:bg-[#070B0D] dark:text-zinc-500">
+            <div className="flex items-center justify-between border-t border-[#DCE3E7] bg-[#F6F8F9] px-4 py-2 text-[10px] text-[#526270] dark:border-[#182A30] dark:bg-[#070C0E] dark:text-[#8FA3AD]">
               <span className="inline-flex items-center gap-1">
                 <Command className="h-3 w-3" /> Quick Navigate
               </span>

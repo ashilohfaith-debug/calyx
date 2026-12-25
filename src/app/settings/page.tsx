@@ -37,13 +37,13 @@ const SYNC_STATUS_META: Record<
     label: "Connecting",
     description: "Establishing authenticated Firestore session and listeners.",
     tone: "sky",
-    dotClass: "bg-sky-500 dark:bg-[#5BB5C0] animate-pulse",
+    dotClass: "bg-[#0E7490] dark:bg-[#5BB5C0] animate-pulse",
   },
   local: {
     label: "Local Storage",
     description: "Running in local-only persistence mode without remote Firestore sync.",
     tone: "neutral",
-    dotClass: "bg-zinc-400 dark:bg-zinc-500",
+    dotClass: "bg-[#526270] dark:bg-[#8FA3AD]",
   },
   error: {
     label: "Sync Error",
@@ -98,22 +98,22 @@ export default function SettingsPage() {
         {/* Preferences HUD */}
         <HudFrame
           label="PREFERENCES"
-          className="divide-y divide-zinc-100 dark:divide-[#162226]"
+          className="divide-y divide-[#DCE3E7] dark:divide-[#182A30]"
         >
           {/* Tactile UI Sound Effects (SFX) */}
           <div className="p-5 flex items-start justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 {sfxHydrated && !sfxEnabled ? (
-                  <VolumeX className="h-4 w-4 text-zinc-400 dark:text-zinc-500" />
+                  <VolumeX className="h-4 w-4 text-[#526270] dark:text-[#8FA3AD]" />
                 ) : (
-                  <Volume2 className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
+                  <Volume2 className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0]" />
                 )}
-                <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                <h2 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   Tactile UI Sound Effects (SFX)
                 </h2>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+              <p className="text-xs text-[#526270] dark:text-[#8FA3AD] leading-relaxed">
                 Synthesizes subtle mechanical clicks and stamp confirmations locally
                 via Web Audio API. Zero external audio assets.
               </p>
@@ -133,12 +133,12 @@ export default function SettingsPage() {
           <div className="p-5 flex items-start justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <Bell className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
-                <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                <Bell className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0]" />
+                <h2 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   Browser Push Notifications (FCM)
                 </h2>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+              <p className="text-xs text-[#526270] dark:text-[#8FA3AD] leading-relaxed">
                 In-app notifications are always active. Browser push requires OS/browser
                 permission, a registered service worker, and Firebase Cloud Messaging config.
               </p>
@@ -156,12 +156,12 @@ export default function SettingsPage() {
           <div className="p-5 flex items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
-                <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                <Clock className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0]" />
+                <h2 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   Display Timezone
                 </h2>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-[#526270] dark:text-[#8FA3AD]">
                 All timestamps and date-only deadlines are normalized to IST.
               </p>
             </div>
@@ -172,19 +172,19 @@ export default function SettingsPage() {
         {/* Diagnostics & Sync HUD */}
         <HudFrame
           label="DIAGNOSTICS"
-          className="divide-y divide-zinc-100 dark:divide-[#162226]"
+          className="divide-y divide-[#DCE3E7] dark:divide-[#182A30]"
         >
           {/* Live Firestore Sync Status */}
           <div className="p-5 space-y-3">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <Cloud className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
-                  <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  <Cloud className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0]" />
+                  <h2 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Firestore Sync Diagnostics
                   </h2>
                 </div>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                <p className="text-xs text-[#526270] dark:text-[#8FA3AD] leading-relaxed">
                   {syncMeta.description}
                 </p>
               </div>
@@ -204,12 +204,12 @@ export default function SettingsPage() {
           {/* Anonymous Auth Notice */}
           <div className="p-5 space-y-2">
             <div className="flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
-              <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+              <ShieldAlert className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0]" />
+              <h2 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Anonymous Auth Session
               </h2>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+            <p className="text-xs text-[#526270] dark:text-[#8FA3AD] leading-relaxed">
               V1 uses Firebase Anonymous Authentication behind the scenes for zero-friction
               onboarding. Your identity is bound to this browser profile. Clearing site
               storage creates a new session until future OAuth linking is enabled.
@@ -221,10 +221,10 @@ export default function SettingsPage() {
         <TiltCard maxTilt={3} className="p-5">
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-1">
-              <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+              <h2 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Clear Local Workspace Data
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-[#526270] dark:text-[#8FA3AD]">
                 Remove all locally stored hackathons, milestones, tasks, and team entries.
               </p>
             </div>

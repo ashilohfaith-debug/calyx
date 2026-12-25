@@ -3,23 +3,23 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
+  --background: #f6f8f9;
   --surface: #ffffff;
-  --surface-elevated: #f8fafc;
-  --foreground: #18181b;
-  --muted: #71717a;
-  --border-hairline: #e4e4e7;
-  --accent-sky: #0ea5e9;
+  --surface-elevated: #eef3f5;
+  --foreground: #0f172a;
+  --muted: #526270;
+  --border-hairline: #dce3e7;
+  --accent-brand: #0e7490;
 }
 
 .dark {
-  --background: #050708;
-  --surface: #0a0e10;
-  --surface-elevated: #0f1618;
-  --foreground: #f4f4f5;
-  --muted: #94a3b8;
-  --border-hairline: #162226;
-  --accent-sky: #06b6d4;
+  --background: #050809;
+  --surface: #0b1114;
+  --surface-elevated: #111b1f;
+  --foreground: #f1f5f9;
+  --muted: #8fa3ad;
+  --border-hairline: #182a30;
+  --accent-brand: #5bb5c0;
 }
 
 @theme inline {
@@ -32,6 +32,7 @@
 
 html {
   color-scheme: light;
+  scroll-behavior: smooth;
 }
 
 html.dark {
@@ -46,10 +47,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 button,
 a,
 input,
@@ -58,7 +55,6 @@ textarea {
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Tactile press feedback on interactive controls */
 button:not(:disabled):active {
   transform: scale(0.975);
 }
@@ -84,6 +80,11 @@ button:not(:disabled):active {
 }
 
 ::selection {
+  background: rgba(14, 116, 144, 0.22);
+  color: inherit;
+}
+
+.dark ::selection {
   background: rgba(91, 181, 192, 0.28);
   color: inherit;
 }
@@ -98,7 +99,7 @@ button:not(:disabled):active {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
+  background: #cbd5dc;
   border-radius: 9999px;
 }
 
@@ -107,7 +108,7 @@ button:not(:disabled):active {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
+  background: #94a3b8;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {

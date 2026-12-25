@@ -32,7 +32,7 @@ import type { ResearchEntry } from "@/types/calyx";
 type ResearchViewTab = "all" | "pinned";
 
 const INPUT_CLASS =
-  "w-full rounded-xl border border-zinc-200 bg-zinc-50/80 px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5BB5C0] focus:bg-white focus:outline-none dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-100 dark:placeholder:text-zinc-500";
+  "w-full rounded-xl border border-[#DCE3E7] bg-[#FFFFFF] px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#526270]/75 focus:border-[#0E7490] focus:outline-none dark:border-[#182A30] dark:bg-[#050809] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/75 dark:focus:border-[#5BB5C0] [color-scheme:light] dark:[color-scheme:dark]";
 
 export default function ResearchPage() {
   const {
@@ -221,7 +221,7 @@ export default function ResearchPage() {
         <HudFrame label="R&D ARCHIVE" className="p-4 pt-5 space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1 max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#526270] dark:text-[#8FA3AD]" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -242,8 +242,8 @@ export default function ResearchPage() {
           </div>
 
           {authors.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-zinc-200/80 pt-3 dark:border-[#182B31]">
-              <span className="mr-1 inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-[#DCE3E7] pt-3 dark:border-[#182A30]">
+              <span className="mr-1 inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
                 <User className="h-3 w-3" />
                 Authors
               </span>
@@ -257,8 +257,8 @@ export default function ResearchPage() {
                 className={cn(
                   "rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
                   effectiveAuthorFilter === null
-                    ? "border-zinc-900 bg-zinc-900 text-white dark:border-[#5BB5C0]/60 dark:bg-[#134E5E] dark:text-[#E6F7F9]"
-                    : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#1B2C31] dark:bg-[#0D1417] dark:text-zinc-400 dark:hover:border-[#2C4E58] dark:hover:text-zinc-200"
+                    ? "border-[#0E7490] bg-[#0E7490] text-white dark:border-[#5BB5C0]/60 dark:bg-[#134E5E] dark:text-[#F1F5F9]"
+                    : "border-[#DCE3E7] bg-[#EEF3F5] text-[#526270] hover:border-[#0E7490]/40 hover:text-[#0F172A] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#8FA3AD] dark:hover:border-[#5BB5C0]/40 dark:hover:text-[#F1F5F9]"
                 )}
               >
                 All
@@ -277,8 +277,8 @@ export default function ResearchPage() {
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
                       active
-                        ? "border-zinc-900 bg-zinc-900 text-white dark:border-[#5BB5C0]/60 dark:bg-[#134E5E] dark:text-[#E6F7F9]"
-                        : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#1B2C31] dark:bg-[#0D1417] dark:text-zinc-400 dark:hover:border-[#2C4E58] dark:hover:text-zinc-200"
+                        ? "border-[#0E7490] bg-[#0E7490] text-white dark:border-[#5BB5C0]/60 dark:bg-[#134E5E] dark:text-[#F1F5F9]"
+                        : "border-[#DCE3E7] bg-[#EEF3F5] text-[#526270] hover:border-[#0E7490]/40 hover:text-[#0F172A] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#8FA3AD] dark:hover:border-[#5BB5C0]/40 dark:hover:text-[#F1F5F9]"
                     )}
                   >
                     <span>{a.name}</span>
@@ -287,7 +287,7 @@ export default function ResearchPage() {
                         "font-mono text-[10px]",
                         active
                           ? "opacity-80"
-                          : "text-zinc-400 dark:text-zinc-500"
+                          : "text-[#526270] dark:text-[#8FA3AD]"
                       )}
                     >
                       {a.count}
@@ -372,11 +372,11 @@ export default function ResearchPage() {
                                 </motion.span>
                               )}
                             </AnimatePresence>
-                            <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                            <h2 className="text-sm font-semibold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
                               {entry.title}
                             </h2>
                           </div>
-                          <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                          <p className="font-mono text-[11px] text-[#526270] dark:text-[#8FA3AD]">
                             {formatDateOnly(entry.dateOnly)} · by {entry.author}
                           </p>
                         </div>
@@ -391,7 +391,7 @@ export default function ResearchPage() {
                               "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer",
                               isCopied
                                 ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-emerald-400/40 dark:text-emerald-300"
-                                : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-300 dark:hover:border-[#2C4E58] dark:hover:text-zinc-100"
+                                : "border-[#DCE3E7] bg-[#EEF3F5] text-[#526270] hover:border-[#0E7490]/40 hover:text-[#0F172A] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#8FA3AD] dark:hover:border-[#5BB5C0]/40 dark:hover:text-[#F1F5F9]"
                             )}
                           >
                             <AnimatePresence mode="wait" initial={false}>
@@ -487,7 +487,7 @@ export default function ResearchPage() {
                         </div>
                       </div>
 
-                      <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                      <p className="text-xs leading-relaxed text-[#526270] dark:text-[#8FA3AD]">
                         {entry.summary}
                       </p>
 
@@ -517,7 +517,7 @@ export default function ResearchPage() {
       >
         <form onSubmit={handleSave} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Title *
             </label>
             <input
@@ -530,7 +530,7 @@ export default function ResearchPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Author *
               </label>
               <input
@@ -542,7 +542,7 @@ export default function ResearchPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Date (IST) *
               </label>
               <input
@@ -555,7 +555,7 @@ export default function ResearchPage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Summary *
             </label>
             <textarea
@@ -569,7 +569,7 @@ export default function ResearchPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Source URL
               </label>
               <input
@@ -580,7 +580,7 @@ export default function ResearchPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Tags (comma separated)
               </label>
               <input

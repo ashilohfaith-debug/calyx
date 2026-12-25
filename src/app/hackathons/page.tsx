@@ -35,7 +35,7 @@ const LIFECYCLE_OPTIONS: LifecycleStatus[] = [
 ];
 
 const INPUT_CLASS =
-  "h-9 w-full rounded-lg border border-zinc-200 bg-white px-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none dark:border-[#1B2C31] dark:bg-[#070B0C] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0]";
+  "h-9 w-full rounded-lg border border-[#DCE3E7] bg-[#FFFFFF] px-3 text-xs text-[#0F172A] placeholder:text-[#526270]/75 focus:border-[#0E7490] focus:outline-none dark:border-[#182A30] dark:bg-[#050809] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/75 dark:focus:border-[#5BB5C0]";
 
 export default function HackathonsPage() {
   const { hackathons, milestones, addHackathon, updateHackathon, deleteHackathon } =
@@ -161,13 +161,13 @@ export default function HackathonsPage() {
         {/* Filter Bar */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#526270] dark:text-[#8FA3AD]" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search hackathons..."
-              className="h-9 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none dark:border-[#1B2C31] dark:bg-[#0A0E10] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0]"
+              className="h-9 w-full rounded-lg border border-[#DCE3E7] bg-[#FFFFFF] pl-9 pr-3 text-xs text-[#0F172A] placeholder:text-[#526270]/75 focus:border-[#0E7490] focus:outline-none dark:border-[#182A30] dark:bg-[#0B1114] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/75 dark:focus:border-[#5BB5C0]"
             />
           </div>
           <div className="overflow-x-auto pb-1 sm:pb-0">
@@ -212,16 +212,16 @@ export default function HackathonsPage() {
                       <Link
                         href={`/hackathons/${hack.id}`}
                         aria-label={`Open ${hack.name}`}
-                        className="absolute inset-0 z-10 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:focus-visible:ring-[#5BB5C0]"
+                        className="absolute inset-0 z-10 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7490] dark:focus-visible:ring-[#5BB5C0]"
                       />
 
                       <div className="space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
-                          <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                          <h2 className="text-sm font-semibold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
                             {hack.name}
                           </h2>
                           <div className="relative z-20 flex shrink-0 items-center gap-1">
-                            <span className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-600 dark:border-[#1B2C31] dark:bg-[#0D1518] dark:text-zinc-400">
+                            <span className="rounded border border-[#DCE3E7] bg-[#EEF3F5] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#526270] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#8FA3AD]">
                               {hack.mode}
                             </span>
                             <button
@@ -232,7 +232,7 @@ export default function HackathonsPage() {
                                 e.stopPropagation();
                                 openEditModal(hack);
                               }}
-                              className="rounded-md p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-500 dark:hover:bg-[#142226] dark:hover:text-[#9AD8E0] cursor-pointer"
+                              className="rounded-md p-1 text-[#526270] transition-colors hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#111B1F] dark:hover:text-[#5BB5C0] cursor-pointer"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -245,16 +245,16 @@ export default function HackathonsPage() {
                                 playClick();
                                 setDeleteTarget(hack);
                               }}
-                              className="rounded-md p-1 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-zinc-500 dark:hover:bg-rose-950/50 dark:hover:text-rose-300 cursor-pointer"
+                              className="rounded-md p-1 text-[#526270] transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-[#8FA3AD] dark:hover:bg-rose-950/50 dark:hover:text-rose-300 cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         </div>
-                        <p className="line-clamp-2 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                        <p className="line-clamp-2 text-xs text-[#526270] dark:text-[#8FA3AD] leading-relaxed">
                           {hack.description}
                         </p>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#526270] dark:text-[#8FA3AD]">
                           <span className="inline-flex items-center gap-1">
                             <Globe className="h-3 w-3" />
                             {hack.organizer}
@@ -268,7 +268,7 @@ export default function HackathonsPage() {
                         </div>
                       </div>
 
-                      <div className="space-y-3 border-t border-zinc-200 dark:border-[#162226] pt-3">
+                      <div className="space-y-3 border-t border-[#DCE3E7] dark:border-[#182A30] pt-3">
                         <div className="flex flex-wrap gap-1.5">
                           <Badge tone={getLifecycleTone(hack.lifecycleStatus)}>
                             {hack.lifecycleStatus}
@@ -277,7 +277,7 @@ export default function HackathonsPage() {
                             {hack.applicationStatus}
                           </Badge>
                         </div>
-                        <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
+                        <div className="flex items-center justify-between text-[11px] text-[#526270] dark:text-[#8FA3AD] font-mono">
                           <span>{formatDateOnly(hack.eventStartAt)}</span>
                           <span>{count} pending milestones</span>
                         </div>
@@ -308,7 +308,7 @@ export default function HackathonsPage() {
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Name *
               </label>
               <input
@@ -320,7 +320,7 @@ export default function HackathonsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Organizer
               </label>
               <input
@@ -334,7 +334,7 @@ export default function HackathonsPage() {
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Mode
               </label>
               <select
@@ -348,7 +348,7 @@ export default function HackathonsPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Event Start *
               </label>
               <input
@@ -360,7 +360,7 @@ export default function HackathonsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Event End
               </label>
               <input
@@ -374,7 +374,7 @@ export default function HackathonsPage() {
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Website URL
               </label>
               <input
@@ -385,7 +385,7 @@ export default function HackathonsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Location
               </label>
               <input
@@ -396,7 +396,7 @@ export default function HackathonsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Prize Pool
               </label>
               <input
@@ -409,7 +409,7 @@ export default function HackathonsPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Description
             </label>
             <textarea
@@ -417,7 +417,7 @@ export default function HackathonsPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Track focus, idea summary, or notes..."
-              className="w-full rounded-lg border border-zinc-200 bg-white p-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none dark:border-[#1B2C31] dark:bg-[#070B0C] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0]"
+              className="w-full rounded-lg border border-[#DCE3E7] bg-[#FFFFFF] p-2.5 text-xs text-[#0F172A] placeholder:text-[#526270]/75 focus:border-[#0E7490] focus:outline-none dark:border-[#182A30] dark:bg-[#050809] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/75 dark:focus:border-[#5BB5C0]"
             />
           </div>
 
@@ -448,7 +448,7 @@ export default function HackathonsPage() {
         maxWidth="max-w-sm"
       >
         <div className="space-y-4">
-          <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+          <p className="text-xs leading-relaxed text-[#526270] dark:text-[#8FA3AD]">
             Remove this hackathon and all its associated milestones from the workspace?
           </p>
           <div className="flex justify-end gap-2">

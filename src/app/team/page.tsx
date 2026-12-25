@@ -38,7 +38,7 @@ export default function TeamPage() {
         {/* Created Teams & Deadlines */}
         {teams && teams.length > 0 && (
           <div className="space-y-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
               Teams &amp; Deadlines
             </h2>
             <StaggerGrid className="grid gap-3 sm:grid-cols-2">
@@ -47,8 +47,8 @@ export default function TeamPage() {
                   <TiltCard className="p-4 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <Users className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0] shrink-0" />
-                        <h3 className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        <Users className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0] shrink-0" />
+                        <h3 className="truncate text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                           {t.name}
                         </h3>
                       </div>
@@ -57,11 +57,11 @@ export default function TeamPage() {
                         {formatDateOnly(t.deadlineDate)}
                       </Badge>
                     </div>
-                    <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    <p className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                       Deadline: {t.deadlineTitle}
                     </p>
                     {t.description && (
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <p className="text-[11px] text-[#526270] dark:text-[#8FA3AD]">
                         {t.description}
                       </p>
                     )}
@@ -88,17 +88,17 @@ export default function TeamPage() {
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
-              <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+              <ShieldCheck className="h-4 w-4 text-[#0E7490] dark:text-[#5BB5C0]" />
+              <h2 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Private Workspace Invite
               </h2>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-[#526270] dark:text-[#8FA3AD]">
               Share this invite code with trusted teammates. Validated server-side on join.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <code className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 font-mono text-xs text-zinc-900 dark:border-[#1B2C31] dark:bg-[#0D1518] dark:text-[#9AD8E0]">
+            <code className="rounded-lg border border-[#DCE3E7] bg-[#EEF3F5] px-3 py-1.5 font-mono text-xs text-[#0F172A] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#5BB5C0]">
               {inviteCodePreview}
             </code>
             <Button size="sm" variant="secondary" onClick={handleCopy}>
@@ -122,7 +122,7 @@ export default function TeamPage() {
 
         {/* Members Grid */}
         <div className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
             Workspace Roster
           </h2>
           <StaggerGrid className="grid gap-3 sm:grid-cols-2">
@@ -131,16 +131,16 @@ export default function TeamPage() {
                 <TiltCard className="p-4 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-white dark:ring-[#0A0E10]"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-[#FFFFFF] dark:ring-[#0B1114]"
                       style={{ backgroundColor: m.accentColor }}
                     >
                       {m.avatarInitials}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                      <p className="truncate text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         {m.displayName}
                       </p>
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <p className="text-[11px] text-[#526270] dark:text-[#8FA3AD]">
                         Joined {formatDateOnly(m.joinedAt.slice(0, 10))}
                       </p>
                     </div>

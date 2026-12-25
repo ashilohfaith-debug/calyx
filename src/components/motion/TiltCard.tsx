@@ -58,7 +58,7 @@ export function TiltCard({
           transformStyle: "preserve-3d",
         }}
         className={cn(
-          "relative h-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[3px_3px_0px_0px_rgba(24,24,27,0.06)] transition-shadow duration-200 hover:border-zinc-300 hover:shadow-[4px_6px_22px_-8px_rgba(14,165,233,0.22)] dark:border-[#192B31] dark:bg-[#0A0E10] dark:shadow-[3px_3px_0px_0px_rgba(91,181,192,0.08)] dark:hover:border-[#2C4E58] dark:hover:shadow-[4px_8px_28px_-10px_rgba(91,181,192,0.28)]",
+          "relative h-full overflow-hidden rounded-xl border border-[#DCE3E7] bg-white shadow-[3px_3px_0px_0px_rgba(15,23,42,0.05)] transition-shadow duration-200 hover:border-[#0E7490]/40 hover:shadow-[4px_6px_22px_-8px_rgba(14,116,144,0.18)] dark:border-[#182A30] dark:bg-[#0B1114] dark:shadow-[3px_3px_0px_0px_rgba(91,181,192,0.07)] dark:hover:border-[#1F6A7D] dark:hover:shadow-[4px_8px_28px_-10px_rgba(91,181,192,0.24)]",
           className
         )}
       >

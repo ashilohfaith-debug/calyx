@@ -58,7 +58,7 @@ const APPLICATION_OPTIONS: ApplicationStatus[] = [
 ];
 
 const CONTROL_CLASS =
-  "h-9 w-full rounded-lg border border-zinc-200 bg-white px-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none dark:border-[#1B2C31] dark:bg-[#070B0C] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0] [color-scheme:light] dark:[color-scheme:dark]";
+  "h-9 w-full rounded-lg border border-[#DCE3E7] bg-[#FFFFFF] px-3 text-xs text-[#0F172A] placeholder:text-[#526270]/75 focus:border-[#0E7490] focus:outline-none dark:border-[#182A30] dark:bg-[#050809] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/75 dark:focus:border-[#5BB5C0] [color-scheme:light] dark:[color-scheme:dark]";
 
 export default function HackathonDetailPage({
   params,
@@ -66,7 +66,7 @@ export default function HackathonDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-white dark:bg-[#0A0E10]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#F6F8F9] dark:bg-[#050809]" />}>
       <HackathonDetailContent params={params} />
     </Suspense>
   );
@@ -106,7 +106,7 @@ function HackathonDetailContent({
     return (
       <AppShell title="Hackathon Not Found">
         <Card className="p-8 text-center">
-          <p className="text-sm text-zinc-700 dark:text-zinc-300">
+          <p className="text-sm text-[#526270] dark:text-[#8FA3AD]">
             This hackathon could not be found.
           </p>
           <Link href="/hackathons" className="mt-4 inline-block">
@@ -217,42 +217,42 @@ function HackathonDetailContent({
         {/* Status Controls & Metadata */}
         <div className="grid gap-5 lg:grid-cols-3">
           <HudFrame label="COMPETITION SPEC" className="lg:col-span-2 p-5 space-y-4">
-            <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+            <p className="text-xs leading-relaxed text-[#526270] dark:text-[#8FA3AD]">
               {hackathon.description}
             </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 pt-3 border-t border-zinc-200 dark:border-[#162226] text-xs">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 pt-3 border-t border-[#DCE3E7] dark:border-[#182A30] text-xs">
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                <p className="text-[10px] uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
                   Event Window
                 </p>
-                <p className="mt-1 font-mono text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-                  <Calendar className="h-3 w-3 text-sky-600 dark:text-[#5BB5C0]" />
+                <p className="mt-1 font-mono text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                  <Calendar className="h-3 w-3 text-[#0E7490] dark:text-[#5BB5C0]" />
                   {formatDateOnly(hackathon.eventStartAt)}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                <p className="text-[10px] uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
                   Team Size
                 </p>
-                <p className="mt-1 text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-                  <Users className="h-3 w-3 text-sky-600 dark:text-[#5BB5C0]" />
+                <p className="mt-1 text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                  <Users className="h-3 w-3 text-[#0E7490] dark:text-[#5BB5C0]" />
                   {hackathon.teamSize}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                <p className="text-[10px] uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
                   Location
                 </p>
-                <p className="mt-1 text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-                  <MapPin className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
+                <p className="mt-1 text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                  <MapPin className="h-3 w-3 text-[#526270] dark:text-[#8FA3AD]" />
                   {hackathon.location ?? "Remote"}
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-200 dark:border-[#162226] text-xs">
-              <span className="text-zinc-500 dark:text-zinc-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DCE3E7] dark:border-[#182A30] text-xs">
+              <span className="text-[#526270] dark:text-[#8FA3AD]">
                 Prize:{" "}
-                <span className="font-medium text-zinc-800 dark:text-zinc-200">
+                <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                   {hackathon.prizeInfo}
                 </span>
               </span>
@@ -260,7 +260,7 @@ function HackathonDetailContent({
                 href={hackathon.websiteUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-sky-600 hover:text-sky-700 dark:text-[#5BB5C0] dark:hover:text-[#8CD2DC]"
+                className="inline-flex items-center gap-1 text-[#0E7490] hover:underline dark:text-[#5BB5C0] dark:hover:text-[#8CD2DC]"
               >
                 Official Website
                 <ExternalLink className="h-3 w-3" />
@@ -271,7 +271,7 @@ function HackathonDetailContent({
           {/* Separate Lifecycle vs Application Status */}
           <HudFrame label="STATUS CONTROL" className="p-5 space-y-4">
             <div>
-              <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
                 Hackathon Lifecycle
               </label>
               <select
@@ -293,7 +293,7 @@ function HackathonDetailContent({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
                 Application Status
               </label>
               <select
@@ -315,11 +315,11 @@ function HackathonDetailContent({
             </div>
 
             {hackathon.notes && (
-              <div className="border-t border-zinc-200 dark:border-[#162226] pt-3">
-                <p className="text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <div className="border-t border-[#DCE3E7] dark:border-[#182A30] pt-3">
+                <p className="text-[10px] uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
                   Team Notes
                 </p>
-                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                <p className="mt-1 text-xs text-[#526270] dark:text-[#8FA3AD]">
                   {hackathon.notes}
                 </p>
               </div>
@@ -330,7 +330,7 @@ function HackathonDetailContent({
         {/* Custom Milestones */}
         <ScrollReveal className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
               Custom Milestones ({hackMilestones.length})
             </h2>
             <Button variant="secondary" size="sm" onClick={openAddMilestone}>
@@ -338,7 +338,7 @@ function HackathonDetailContent({
               New Milestone
             </Button>
           </div>
-          <Card className="divide-y divide-zinc-200 dark:divide-[#162226]">
+          <Card className="divide-y divide-[#DCE3E7] dark:divide-[#182A30]">
             {hackMilestones.map((ms) => {
               const days = getDaysRemainingIST({
                 isAllDay: ms.isAllDay,
@@ -357,10 +357,10 @@ function HackathonDetailContent({
                       <span
                         className={`text-xs font-medium ${
                           ms.status === "completed"
-                            ? "line-through text-zinc-400 dark:text-zinc-500"
+                            ? "line-through text-[#526270]/70 dark:text-[#8FA3AD]/70"
                             : ms.status === "cancelled"
-                            ? "line-through text-zinc-400 dark:text-zinc-500"
-                            : "text-zinc-900 dark:text-zinc-100"
+                            ? "line-through text-[#526270]/70 dark:text-[#8FA3AD]/70"
+                            : "text-[#0F172A] dark:text-[#F1F5F9]"
                         }`}
                       >
                         {ms.title}
@@ -380,11 +380,11 @@ function HackathonDetailContent({
                       </Badge>
                     </div>
                     {ms.description && (
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                      <p className="text-xs text-[#526270] dark:text-[#8FA3AD]">
                         {ms.description}
                       </p>
                     )}
-                    <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                    <p className="font-mono text-[11px] text-[#526270] dark:text-[#8FA3AD]">
                       {ms.isAllDay
                         ? formatDateOnly(ms.dateOnly)
                         : `${formatISTDateTime(ms.dueAt)} IST`}
@@ -414,7 +414,7 @@ function HackathonDetailContent({
                           updateMilestoneStatus(ms.id, "cancelled");
                         }}
                       >
-                        <XCircle className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+                        <XCircle className="h-3.5 w-3.5 text-[#526270] dark:text-[#8FA3AD]" />
                         Cancel
                       </Button>
                     )}
@@ -459,7 +459,7 @@ function HackathonDetailContent({
               );
             })}
             {hackMilestones.length === 0 && (
-              <p className="p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="p-6 text-center text-xs text-[#526270] dark:text-[#8FA3AD]">
                 No milestones yet. Add registration, submission, or demo rounds.
               </p>
             )}
@@ -469,17 +469,17 @@ function HackathonDetailContent({
         {/* Linked Tasks */}
         <ScrollReveal delay={0.05} className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
               Linked Tasks ({hackTasks.length})
             </h2>
             <Link
               href="/tasks"
-              className="text-xs text-sky-600 hover:text-sky-700 dark:text-[#5BB5C0] dark:hover:text-[#8CD2DC]"
+              className="text-xs text-[#0E7490] hover:underline dark:text-[#5BB5C0] dark:hover:text-[#8CD2DC]"
             >
               Manage in Kanban →
             </Link>
           </div>
-          <Card className="divide-y divide-zinc-200 dark:divide-[#162226]">
+          <Card className="divide-y divide-[#DCE3E7] dark:divide-[#182A30]">
             {hackTasks.map((task) => {
               const assignee = members.find((m) => m.id === task.assignedTo);
               return (
@@ -488,10 +488,10 @@ function HackathonDetailContent({
                   className="flex items-center justify-between gap-3 p-3.5"
                 >
                   <div>
-                    <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                    <p className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                       {task.title}
                     </p>
-                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    <p className="text-[11px] text-[#526270] dark:text-[#8FA3AD]">
                       {assignee?.displayName ?? "Unassigned"} · {task.status}
                     </p>
                   </div>
@@ -502,7 +502,7 @@ function HackathonDetailContent({
               );
             })}
             {hackTasks.length === 0 && (
-              <p className="p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="p-6 text-center text-xs text-[#526270] dark:text-[#8FA3AD]">
                 No tasks linked to this hackathon yet.
               </p>
             )}
@@ -526,7 +526,7 @@ function HackathonDetailContent({
       >
         <form onSubmit={handleSaveMilestone} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Milestone Title *
             </label>
             <input
@@ -539,7 +539,7 @@ function HackathonDetailContent({
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Date (IST) *
               </label>
               <input
@@ -551,7 +551,7 @@ function HackathonDetailContent({
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Assigned Member
               </label>
               <select
@@ -569,7 +569,7 @@ function HackathonDetailContent({
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Description
             </label>
             <textarea
@@ -577,7 +577,7 @@ function HackathonDetailContent({
               value={msDesc}
               onChange={(e) => setMsDesc(e.target.value)}
               placeholder="Deliverables or submission instructions..."
-              className="w-full rounded-lg border border-zinc-200 bg-white p-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none dark:border-[#1B2C31] dark:bg-[#070B0C] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0]"
+              className="w-full rounded-lg border border-[#DCE3E7] bg-[#FFFFFF] p-2.5 text-xs text-[#0F172A] placeholder:text-[#526270]/75 focus:border-[#0E7490] focus:outline-none dark:border-[#182A30] dark:bg-[#050809] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/75 dark:focus:border-[#5BB5C0]"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -607,7 +607,7 @@ function HackathonDetailContent({
         maxWidth="max-w-sm"
       >
         <div className="space-y-4">
-          <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+          <p className="text-xs leading-relaxed text-[#526270] dark:text-[#8FA3AD]">
             Delete this hackathon and all its custom milestones? You will be redirected back to the hackathons list.
           </p>
           <div className="flex justify-end gap-2">

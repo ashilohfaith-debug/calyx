@@ -5,15 +5,15 @@ type Tone = "neutral" | "amber" | "emerald" | "rose" | "sky";
 
 const TONE_MAP: Record<Tone, string> = {
   neutral:
-    "bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-[#0F1618] dark:text-zinc-300 dark:border-[#1B2C31]",
+    "bg-slate-100 text-slate-700 border-[#DCE3E7] dark:bg-[#111B1F] dark:text-slate-300 dark:border-[#1E3137]",
   amber:
-    "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-[#0E2F36] dark:text-[#9AD8E0] dark:border-[#1B4B55]",
+    "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30",
   emerald:
-    "bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-[#0D3840] dark:text-[#8CD2DC] dark:border-[#1D5B67]",
+    "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
   rose:
-    "bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-[#131E22] dark:text-zinc-300 dark:border-[#1B2C31]",
+    "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30",
   sky:
-    "bg-sky-50 text-sky-700 border-sky-200 dark:bg-[#11424C] dark:text-[#B5E8EE] dark:border-[#1F6472]",
+    "bg-cyan-50 text-[#0E7490] border-cyan-200 dark:bg-[#0E2F36] dark:text-[#8CD2DC] dark:border-[#1B4B55]",
 };
 
 export function Badge({
@@ -44,10 +44,10 @@ export function getLifecycleTone(status: string): Tone {
     case "Registered":
       return "emerald";
     case "Applied":
-      return "amber";
+      return "sky";
     case "Evaluating":
     case "Interested":
-      return "sky";
+      return "amber";
     case "Completed":
       return "neutral";
     case "Withdrawn":

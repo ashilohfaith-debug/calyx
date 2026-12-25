@@ -72,7 +72,7 @@ export default function NotificationsPage() {
           />
         ) : (
           <HudFrame label="SIGNAL INBOX" className="overflow-hidden">
-            <div className="divide-y divide-zinc-100 dark:divide-[#162226]">
+            <div className="divide-y divide-[#DCE3E7] dark:divide-[#182A30]">
               <AnimatePresence initial={false} mode="popLayout">
                 {visible.map((n) => (
                   <motion.div
@@ -84,24 +84,24 @@ export default function NotificationsPage() {
                     transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                     className={`flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between transition-colors ${
                       !n.isRead
-                        ? "bg-sky-50/50 dark:bg-[#0D2127]/60"
-                        : "hover:bg-zinc-50/60 dark:hover:bg-[#0E181B]/60"
+                        ? "bg-[#0E7490]/[0.06] dark:bg-[#111B1F]/80"
+                        : "hover:bg-[#EEF3F5]/70 dark:hover:bg-[#111B1F]/50"
                     }`}
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         {!n.isRead && (
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-sky-500 dark:bg-[#5BB5C0]" />
+                          <span className="h-2 w-2 shrink-0 rounded-full bg-[#0E7490] dark:bg-[#5BB5C0]" />
                         )}
-                        <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                        <p className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                           {n.title}
                         </p>
                         <Badge tone="neutral">{n.type.replace("_", " ")}</Badge>
                       </div>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      <p className="text-xs text-[#526270] dark:text-[#8FA3AD]">
                         {n.body}
                       </p>
-                      <p className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+                      <p className="font-mono text-[10px] text-[#526270] dark:text-[#8FA3AD]">
                         {formatRelativeTime(n.createdAt, nowMs)}
                       </p>
                     </div>

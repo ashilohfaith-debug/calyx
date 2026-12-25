@@ -19,7 +19,7 @@ export default function ActivityPage() {
       subtitle="Chronological log of trusted workspace operations."
     >
       <div className="space-y-4 max-w-3xl">
-        <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-[11px] text-zinc-600 dark:border-[#182B31] dark:bg-[#0B1215] dark:text-zinc-400">
+        <div className="flex items-center gap-2 rounded-xl border border-[#DCE3E7] bg-[#FFFFFF] px-3.5 py-2.5 text-[11px] text-[#526270] dark:border-[#182A30] dark:bg-[#0B1114] dark:text-[#8FA3AD]">
           <Shield className="h-3.5 w-3.5 shrink-0 text-amber-500 dark:text-amber-400" />
           <span>
             In production, activity events are written exclusively by Cloud Functions
@@ -39,10 +39,10 @@ export default function ActivityPage() {
               {activities.length > 1 && (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-[29px] top-6 bottom-6 w-px bg-zinc-200 dark:bg-[#1B2F36]"
+                  className="pointer-events-none absolute left-[29px] top-6 bottom-6 w-px bg-[#DCE3E7] dark:bg-[#182A30]"
                 />
               )}
-              <div className="divide-y divide-zinc-100 dark:divide-[#162226]">
+              <div className="divide-y divide-[#DCE3E7] dark:divide-[#182A30]">
                 {activities.map((item, idx) => {
                   const actor = members.find((m) => m.id === item.actorId);
                   return (
@@ -55,11 +55,11 @@ export default function ActivityPage() {
                         delay: Math.min(idx * 0.04, 0.36),
                         ease: [0.22, 1, 0.36, 1],
                       }}
-                      className="flex items-start justify-between gap-4 p-4 transition-colors hover:bg-zinc-50/70 dark:hover:bg-[#0E181B]/70"
+                      className="flex items-start justify-between gap-4 p-4 transition-colors hover:bg-[#EEF3F5]/70 dark:hover:bg-[#111B1F]/70"
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <div
-                          className="relative z-10 mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-white dark:ring-[#090E10]"
+                          className="relative z-10 mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-[#FFFFFF] dark:ring-[#0B1114]"
                           style={{
                             backgroundColor: actor?.accentColor ?? "#F59E0B",
                           }}
@@ -68,8 +68,8 @@ export default function ActivityPage() {
                             item.actorName.slice(0, 2).toUpperCase()}
                         </div>
                         <div className="min-w-0 space-y-1">
-                          <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
-                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                          <p className="text-xs text-[#526270] dark:text-[#8FA3AD] leading-relaxed">
+                            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                               {item.actorName}
                             </span>{" "}
                             · {item.summary}
@@ -78,7 +78,7 @@ export default function ActivityPage() {
                             <Badge tone="neutral">
                               {item.actionType.replace("_", " ")}
                             </Badge>
-                            <span className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+                            <span className="font-mono text-[10px] text-[#526270] dark:text-[#8FA3AD]">
                               {formatRelativeTime(item.createdAt, nowMs)}
                             </span>
                           </div>

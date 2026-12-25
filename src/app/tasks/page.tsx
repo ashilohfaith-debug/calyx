@@ -17,14 +17,14 @@ import { useCalyx } from "@/lib/store/calyx-store";
 import type { Task, TaskPriority, TaskStatus } from "@/types/calyx";
 
 const COLUMNS: { status: TaskStatus; dot: string }[] = [
-  { status: "To Do", dot: "bg-zinc-400" },
-  { status: "In Progress", dot: "bg-[#5BB5C0]" },
+  { status: "To Do", dot: "bg-[#526270] dark:bg-[#8FA3AD]" },
+  { status: "In Progress", dot: "bg-[#0E7490] dark:bg-[#5BB5C0]" },
   { status: "Completed", dot: "bg-emerald-500" },
 ];
 const PRIORITIES: TaskPriority[] = ["Low", "Medium", "High", "Urgent"];
 
 const INPUT_CLASS =
-  "w-full rounded-xl border border-zinc-200 bg-zinc-50/80 px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5BB5C0] focus:bg-white focus:outline-none dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-100 dark:placeholder:text-zinc-500";
+  "w-full rounded-xl border border-[#DCE3E7] bg-[#F6F8F9] px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#526270]/70 focus:border-[#0E7490] focus:bg-[#FFFFFF] focus:outline-none focus:ring-2 focus:ring-[#0E7490]/15 dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/60 dark:focus:border-[#5BB5C0] dark:focus:bg-[#0B1114] dark:focus:ring-[#5BB5C0]/20";
 
 export default function TasksPage() {
   const {
@@ -144,14 +144,14 @@ export default function TasksPage() {
             return (
               <div
                 key={col}
-                className="rounded-2xl border border-zinc-200/90 bg-zinc-50/75 p-3.5 space-y-3 dark:border-[#162226] dark:bg-[#080C0E]"
+                className="rounded-2xl border border-[#DCE3E7] bg-[#EEF3F5]/65 p-3.5 space-y-3 dark:border-[#182A30] dark:bg-[#0B1114]/80"
               >
                 <div className="flex items-center justify-between px-1">
-                  <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-zinc-800 dark:text-zinc-200">
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
                     <span className={`h-2 w-2 rounded-full ${dot}`} />
                     {col}
                   </span>
-                  <span className="rounded-md border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-[#1B2C31] dark:bg-[#0F1618] dark:text-zinc-400">
+                  <span className="rounded-md border border-[#DCE3E7] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] text-[#526270] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#8FA3AD]">
                     {colTasks.length}
                   </span>
                 </div>
@@ -191,8 +191,8 @@ export default function TasksPage() {
                               <p
                                 className={`text-xs font-medium leading-snug ${
                                   col === "Completed"
-                                    ? "line-through text-zinc-400 dark:text-zinc-500"
-                                    : "text-zinc-900 dark:text-zinc-100"
+                                    ? "line-through text-[#526270]/70 dark:text-[#8FA3AD]/60"
+                                    : "text-[#0F172A] dark:text-[#F1F5F9]"
                                 }`}
                               >
                                 {task.title}
@@ -210,15 +210,15 @@ export default function TasksPage() {
                             </div>
 
                             {task.description && (
-                              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-2">
+                              <p className="text-[11px] text-[#526270] dark:text-[#8FA3AD] line-clamp-2">
                                 {task.description}
                               </p>
                             )}
 
-                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100 dark:border-[#162226] text-[11px]">
-                              <div className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 truncate">
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#DCE3E7] dark:border-[#182A30] text-[11px]">
+                              <div className="flex items-center gap-1.5 text-[#526270] dark:text-[#8FA3AD] truncate">
                                 {owner && (
-                                  <span className="inline-flex items-center gap-1 text-zinc-700 dark:text-zinc-300">
+                                  <span className="inline-flex items-center gap-1 text-[#0F172A] dark:text-[#F1F5F9]">
                                     <span
                                       className="h-2 w-2 rounded-full"
                                       style={{ backgroundColor: owner.accentColor }}
@@ -236,7 +236,7 @@ export default function TasksPage() {
                                   type="button"
                                   onClick={() => openEdit(task)}
                                   aria-label="Edit task"
-                                  className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-[#132024] dark:hover:text-zinc-100 cursor-pointer"
+                                  className="rounded p-1 text-[#526270] hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#111B1F] dark:hover:text-[#F1F5F9] cursor-pointer"
                                 >
                                   <Pencil className="h-3 w-3" />
                                 </button>
@@ -244,7 +244,7 @@ export default function TasksPage() {
                                   type="button"
                                   onClick={() => deleteTask(task.id)}
                                   aria-label="Delete task"
-                                  className="rounded p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/15 dark:hover:text-rose-300 cursor-pointer"
+                                  className="rounded p-1 text-[#526270] hover:bg-rose-50 hover:text-rose-600 dark:text-[#8FA3AD] dark:hover:bg-rose-500/15 dark:hover:text-rose-300 cursor-pointer"
                                 >
                                   <Trash2 className="h-3 w-3" />
                                 </button>
@@ -252,7 +252,7 @@ export default function TasksPage() {
                                   type="button"
                                   onClick={() => updateTaskStatus(task.id, nextStatus)}
                                   title={`Move to ${nextStatus}`}
-                                  className="inline-flex items-center gap-1 rounded-md border border-[#5BB5C0]/30 bg-[#5BB5C0]/10 px-2 py-0.5 text-[10px] font-medium text-[#0284C7] dark:text-[#8CD2DC] hover:bg-[#5BB5C0]/20 transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 rounded-md border border-[#0E7490]/30 bg-[#0E7490]/10 px-2 py-0.5 text-[10px] font-medium text-[#0E7490] hover:bg-[#0E7490]/18 dark:border-[#5BB5C0]/30 dark:bg-[#5BB5C0]/10 dark:text-[#5BB5C0] dark:hover:bg-[#5BB5C0]/20 transition-colors cursor-pointer"
                                 >
                                   {col === "In Progress" && (
                                     <CheckCircle2 className="h-2.5 w-2.5" />
@@ -267,10 +267,10 @@ export default function TasksPage() {
                               <p
                                 className={`font-mono text-[10px] ${
                                   days !== null && days < 0
-                                    ? "text-rose-500"
+                                    ? "text-rose-600 dark:text-rose-400"
                                     : days !== null && days <= 1
-                                    ? "text-amber-500 dark:text-amber-400"
-                                    : "text-zinc-400 dark:text-zinc-500"
+                                    ? "text-amber-600 dark:text-amber-400"
+                                    : "text-[#526270] dark:text-[#8FA3AD]"
                                 }`}
                               >
                                 {formatCountdownLabel(days)}
@@ -282,7 +282,7 @@ export default function TasksPage() {
                     })}
                   </AnimatePresence>
                   {colTasks.length === 0 && (
-                    <p className="py-10 text-center text-[11px] text-zinc-400 dark:text-zinc-600">
+                    <p className="py-10 text-center text-[11px] text-[#526270]/70 dark:text-[#8FA3AD]/60">
                       No tasks in {col}
                     </p>
                   )}
@@ -302,7 +302,7 @@ export default function TasksPage() {
       >
         <form onSubmit={handleSave} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#526270] dark:text-[#8FA3AD]">
               Task Title *
             </label>
             <input
@@ -315,7 +315,7 @@ export default function TasksPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#526270] dark:text-[#8FA3AD]">
                 Assignee
               </label>
               <select
@@ -332,7 +332,7 @@ export default function TasksPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#526270] dark:text-[#8FA3AD]">
                 Priority
               </label>
               <select
@@ -350,7 +350,7 @@ export default function TasksPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#526270] dark:text-[#8FA3AD]">
                 Hackathon
               </label>
               <select
@@ -367,19 +367,19 @@ export default function TasksPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#526270] dark:text-[#8FA3AD]">
                 Due Date (IST)
               </label>
               <input
                 type="date"
                 value={dueDateOnly}
                 onChange={(e) => setDueDateOnly(e.target.value)}
-                className={`${INPUT_CLASS} font-mono`}
+                className={`${INPUT_CLASS} font-mono dark:[color-scheme:dark]`}
               />
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#526270] dark:text-[#8FA3AD]">
               Notes
             </label>
             <textarea

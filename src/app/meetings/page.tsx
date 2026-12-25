@@ -29,7 +29,7 @@ import type { Meeting, MeetingStatus } from "@/types/calyx";
 type MeetingFilter = "all" | "scheduled" | "completed";
 
 const INPUT_CLASS =
-  "w-full rounded-xl border border-zinc-200 bg-zinc-50/80 px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5BB5C0] focus:bg-white focus:outline-none dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-100 dark:placeholder:text-zinc-500";
+  "w-full rounded-xl border border-[#DCE3E7] bg-[#FFFFFF] px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#526270]/75 focus:border-[#0E7490] focus:outline-none dark:border-[#182A30] dark:bg-[#050809] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/75 dark:focus:border-[#5BB5C0] [color-scheme:light] dark:[color-scheme:dark]";
 
 export default function MeetingsPage() {
   const { meetings, nowMs, addMeeting, updateMeeting, deleteMeeting, addTask } =
@@ -262,12 +262,12 @@ export default function MeetingsPage() {
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                          <h2 className="text-sm font-semibold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
                             {m.title}
                           </h2>
                           <Badge tone={statusTone(m.status)}>{m.status}</Badge>
                         </div>
-                        <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                        <p className="font-mono text-[11px] text-[#526270] dark:text-[#8FA3AD]">
                           {formatDateOnly(m.dateOnly)}
                           {m.timeIST ? ` · ${m.timeIST} IST` : ""}
                           {m.attendees.length > 0
@@ -327,8 +327,8 @@ export default function MeetingsPage() {
                     </div>
 
                     {m.agenda && (
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                        <span className="font-medium text-zinc-800 dark:text-zinc-200">
+                      <p className="text-xs text-[#526270] dark:text-[#8FA3AD]">
+                        <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                           Agenda:
                         </span>{" "}
                         {m.agenda}
@@ -342,31 +342,31 @@ export default function MeetingsPage() {
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                        className="divide-y divide-zinc-200/80 rounded-xl border border-zinc-200/90 bg-zinc-50/75 dark:divide-[#192B31] dark:border-[#1E363E] dark:bg-[#0C1417]/90"
+                        className="divide-y divide-[#DCE3E7] rounded-xl border border-[#DCE3E7] bg-[#EEF3F5]/60 dark:divide-[#182A30] dark:border-[#182A30] dark:bg-[#111B1F]/70"
                       >
                         {m.summary && (
                           <div className="p-3.5">
-                            <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#6EC2CC]">
+                            <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0E7490] dark:text-[#5BB5C0]">
                               Summary
                             </p>
-                            <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-200">
+                            <p className="text-xs leading-relaxed text-[#0F172A] dark:text-[#F1F5F9]">
                               {m.summary}
                             </p>
                           </div>
                         )}
                         {m.decisions && (
                           <div className="p-3.5">
-                            <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#6EC2CC]">
+                            <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0E7490] dark:text-[#5BB5C0]">
                               Key Decisions
                             </p>
-                            <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                            <p className="text-xs leading-relaxed text-[#526270] dark:text-[#8FA3AD]">
                               {m.decisions}
                             </p>
                           </div>
                         )}
                         {m.actionItems && m.actionItems.length > 0 && (
                           <div className="space-y-2 p-3.5">
-                            <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#6EC2CC]">
+                            <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0E7490] dark:text-[#5BB5C0]">
                               <ListChecks className="h-3 w-3" />
                               Action Items
                             </div>
@@ -377,7 +377,7 @@ export default function MeetingsPage() {
                                 return (
                                   <div
                                     key={`${m.id}-action-${idx}`}
-                                    className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200/70 bg-white/80 px-2.5 py-1.5 text-xs text-zinc-700 dark:border-[#192B31] dark:bg-[#090F12]/80 dark:text-zinc-300"
+                                    className="flex items-center justify-between gap-2 rounded-lg border border-[#DCE3E7] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#0F172A] dark:border-[#182A30] dark:bg-[#0B1114] dark:text-[#F1F5F9]"
                                   >
                                     <span className="truncate">• {item}</span>
                                     <motion.button
@@ -391,7 +391,7 @@ export default function MeetingsPage() {
                                         "shrink-0 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold transition-colors",
                                         isAdded
                                           ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-emerald-400/40 dark:text-emerald-300 cursor-default"
-                                          : "border-[#5BB5C0]/35 bg-[#5BB5C0]/10 text-[#0284C7] hover:bg-[#5BB5C0]/20 dark:text-[#5BB5C0] cursor-pointer"
+                                          : "border-[#0E7490]/30 bg-[#0E7490]/10 text-[#0E7490] hover:bg-[#0E7490]/20 dark:border-[#5BB5C0]/35 dark:bg-[#5BB5C0]/10 dark:text-[#5BB5C0] dark:hover:bg-[#5BB5C0]/20 cursor-pointer"
                                       )}
                                     >
                                       <AnimatePresence mode="wait" initial={false}>
@@ -449,7 +449,7 @@ export default function MeetingsPage() {
       >
         <form onSubmit={handleSaveMeeting} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Title *
             </label>
             <input
@@ -462,7 +462,7 @@ export default function MeetingsPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Date (IST) *
               </label>
               <input
@@ -474,7 +474,7 @@ export default function MeetingsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 Time (IST)
               </label>
               <input
@@ -486,7 +486,7 @@ export default function MeetingsPage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Meeting Link
             </label>
             <input
@@ -497,7 +497,7 @@ export default function MeetingsPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Attendees
             </label>
             <input
@@ -508,7 +508,7 @@ export default function MeetingsPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Agenda
             </label>
             <textarea
@@ -539,7 +539,7 @@ export default function MeetingsPage() {
       >
         <form onSubmit={handleSaveSummary} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Summary
             </label>
             <textarea
@@ -551,7 +551,7 @@ export default function MeetingsPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Key Decisions
             </label>
             <textarea
@@ -563,7 +563,7 @@ export default function MeetingsPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+            <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               Action Items (one per line)
             </label>
             <textarea

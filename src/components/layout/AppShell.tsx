@@ -110,20 +110,20 @@ export function AppShell({
   }, [authReady, activeUsername, router]);
 
   if (!authReady || !activeUsername) {
-    return <div className="min-h-screen bg-zinc-50 dark:bg-[#050708]" />;
+    return <div className="min-h-screen bg-[#F6F8F9] dark:bg-[#050809]" />;
   }
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <div className="min-h-screen bg-white text-zinc-900 dark:bg-[#050708] dark:text-zinc-100 flex">
+    <div className="min-h-screen bg-[#F6F8F9] text-[#0F172A] dark:bg-[#050809] dark:text-[#F1F5F9] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-58 lg:flex-col lg:fixed lg:inset-y-0 border-r border-zinc-200 bg-white dark:border-[#142024] dark:bg-[#070A0B]">
-        <div className="flex h-14 items-center justify-between px-4 border-b border-zinc-200 dark:border-[#142024]">
+      <aside className="hidden lg:flex lg:w-58 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[#DCE3E7] bg-white dark:border-[#182A30] dark:bg-[#070C0E]">
+        <div className="flex h-14 items-center justify-between px-4 border-b border-[#DCE3E7] dark:border-[#182A30]">
           <Link href="/dashboard" className="flex items-center gap-2.5 group">
             <CalyxLogo />
-            <span className="font-display text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 leading-none lowercase group-hover:text-sky-600 dark:group-hover:text-[#5BB5C0] transition-colors">
+            <span className="font-display text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] leading-none lowercase group-hover:text-[#0E7490] dark:group-hover:text-[#5BB5C0] transition-colors">
               calyx
             </span>
           </Link>
@@ -132,7 +132,7 @@ export function AppShell({
 
         <nav className="flex-1 space-y-6 px-3 py-4 overflow-y-auto">
           <div className="space-y-0.5">
-            <p className="px-2.5 pb-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+            <p className="px-2.5 pb-1.5 text-[10px] font-medium uppercase tracking-wider text-[#526270]/80 dark:text-[#8FA3AD]/70">
               Workspace
             </p>
             {PRIMARY_NAV.map((item) => {
@@ -146,21 +146,21 @@ export function AppShell({
                     "relative flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors",
                     active
                       ? "text-white"
-                      : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-[#9AD8E0] dark:hover:bg-[#0C181B]"
+                      : "text-[#526270] hover:text-[#0F172A] hover:bg-[#EEF3F5] dark:text-[#8FA3AD] dark:hover:text-[#F1F5F9] dark:hover:bg-[#111B1F]"
                   )}
                 >
                   {active && (
                     <motion.span
                       layoutId="sidebar-active-pill"
                       transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-black dark:bg-[#134E5E] dark:border dark:border-[#1F6A7D]"
+                      className="absolute inset-0 rounded-lg bg-[#0E7490] dark:bg-[#134E5E] dark:border dark:border-[#1F6A7D]"
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-2.5">
                     <Icon
                       className={cn(
                         "h-3.5 w-3.5",
-                        active ? "text-white" : "text-zinc-400 dark:text-zinc-500"
+                        active ? "text-white" : "text-[#526270]/80 dark:text-[#8FA3AD]/80"
                       )}
                     />
                     {item.label}
@@ -171,7 +171,7 @@ export function AppShell({
                         "relative z-10 rounded-full px-1.5 py-0.2 font-mono text-[10px] border",
                         active
                           ? "bg-white/15 border-white/25 text-white"
-                          : "bg-zinc-100 border-zinc-200 text-zinc-600 dark:bg-[#0E2F36] dark:border-[#1B4B55] dark:text-[#8CD2DC]"
+                          : "bg-[#EEF3F5] border-[#DCE3E7] text-[#0E7490] dark:bg-[#111B1F] dark:border-[#182A30] dark:text-[#5BB5C0]"
                       )}
                     >
                       {unreadCount}
@@ -183,7 +183,7 @@ export function AppShell({
           </div>
 
           <div className="space-y-0.5">
-            <p className="px-2.5 pb-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+            <p className="px-2.5 pb-1.5 text-[10px] font-medium uppercase tracking-wider text-[#526270]/80 dark:text-[#8FA3AD]/70">
               Operations
             </p>
             <button
@@ -192,14 +192,14 @@ export function AppShell({
               className={cn(
                 "w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer",
                 createTeamOpen
-                  ? "bg-black text-white dark:bg-[#134E5E] dark:text-white"
-                  : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-[#9AD8E0] dark:hover:bg-[#0C181B]"
+                  ? "bg-[#0E7490] text-white dark:bg-[#134E5E] dark:border dark:border-[#1F6A7D] dark:text-white"
+                  : "text-[#526270] hover:text-[#0F172A] hover:bg-[#EEF3F5] dark:text-[#8FA3AD] dark:hover:text-[#F1F5F9] dark:hover:bg-[#111B1F]"
               )}
             >
               <Plus
                 className={cn(
                   "h-3.5 w-3.5",
-                  createTeamOpen ? "text-white" : "text-zinc-400 dark:text-[#5BB5C0]"
+                  createTeamOpen ? "text-white" : "text-[#0E7490] dark:text-[#5BB5C0]"
                 )}
               />
               <span>Create</span>
@@ -215,20 +215,20 @@ export function AppShell({
                     "relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors",
                     active
                       ? "text-white"
-                      : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-[#9AD8E0] dark:hover:bg-[#0C181B]"
+                      : "text-[#526270] hover:text-[#0F172A] hover:bg-[#EEF3F5] dark:text-[#8FA3AD] dark:hover:text-[#F1F5F9] dark:hover:bg-[#111B1F]"
                   )}
                 >
                   {active && (
                     <motion.span
                       layoutId="sidebar-active-pill"
                       transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-black dark:bg-[#134E5E] dark:border dark:border-[#1F6A7D]"
+                      className="absolute inset-0 rounded-lg bg-[#0E7490] dark:bg-[#134E5E] dark:border dark:border-[#1F6A7D]"
                     />
                   )}
                   <Icon
                     className={cn(
                       "relative z-10 h-3.5 w-3.5",
-                      active ? "text-white" : "text-zinc-400 dark:text-zinc-500"
+                      active ? "text-white" : "text-[#526270]/80 dark:text-[#8FA3AD]/80"
                     )}
                   />
                   <span className="relative z-10">{item.label}</span>
@@ -238,19 +238,19 @@ export function AppShell({
           </div>
         </nav>
 
-        <div className="border-t border-zinc-200 dark:border-[#142024] p-3">
+        <div className="border-t border-[#DCE3E7] dark:border-[#182A30] p-3">
           <div className="flex items-center gap-2 rounded-lg px-2 py-2">
             <div
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
-              style={{ backgroundColor: currentMember?.accentColor ?? "#0EA5E9" }}
+              style={{ backgroundColor: currentMember?.accentColor ?? "#0E7490" }}
             >
               {currentMember?.avatarInitials ?? activeUsername.slice(0, 2).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+              <p className="truncate text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 {currentMember?.displayName ?? activeUsername}
               </p>
-              <p className="truncate text-[10px] text-zinc-500 dark:text-zinc-400">
+              <p className="truncate text-[10px] text-[#526270] dark:text-[#8FA3AD]">
                 @{activeUsername} · Saved
               </p>
             </div>
@@ -262,7 +262,7 @@ export function AppShell({
               }}
               title="Sign out"
               aria-label="Sign out"
-              className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#132024] dark:hover:text-rose-300 cursor-pointer"
+              className="rounded-lg p-1.5 text-[#526270] transition-colors hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#111B1F] dark:hover:text-rose-300 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
@@ -273,21 +273,21 @@ export function AppShell({
       {/* Main Content */}
       <div className="flex-1 lg:pl-58 flex flex-col min-w-0 pb-20 lg:pb-0">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-zinc-200 bg-white/90 dark:border-[#142024] dark:bg-[#050708]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-[#DCE3E7] bg-white/90 dark:border-[#182A30] dark:bg-[#070C0E]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle navigation"
-              className="lg:hidden rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#0D1619] dark:hover:text-zinc-100"
+              className="lg:hidden rounded-lg p-1.5 text-[#526270] hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#111B1F] dark:hover:text-[#F1F5F9]"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+              <h1 className="truncate text-sm font-semibold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
                 {title}
               </h1>
               {subtitle && (
-                <p className="hidden sm:block truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                <p className="hidden sm:block truncate text-[11px] text-[#526270] dark:text-[#8FA3AD]">
                   {subtitle}
                 </p>
               )}
@@ -299,11 +299,11 @@ export function AppShell({
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open Command Palette"
-              className="hidden sm:inline-flex items-center gap-2 h-8 rounded-lg border border-zinc-200 bg-zinc-50/90 px-2.5 text-[11px] text-zinc-500 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#182A30] dark:bg-[#0A1013] dark:text-zinc-400 dark:hover:border-[#294952] dark:hover:text-zinc-200 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-2 h-8 rounded-lg border border-[#DCE3E7] bg-[#F6F8F9] px-2.5 text-[11px] text-[#526270] hover:border-[#0E7490]/40 hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:border-[#182A30] dark:bg-[#0B1114] dark:text-[#8FA3AD] dark:hover:border-[#1F6A7D] dark:hover:bg-[#111B1F] dark:hover:text-[#F1F5F9] transition-colors cursor-pointer"
             >
-              <Search className="h-3 w-3 text-[#5BB5C0]" />
+              <Search className="h-3 w-3 text-[#0E7490] dark:text-[#5BB5C0]" />
               <span>Quick jump...</span>
-              <kbd className="rounded border border-zinc-200 bg-white px-1 py-0.2 font-mono text-[9px] text-zinc-400 dark:border-[#1E3137] dark:bg-[#0E181C]">
+              <kbd className="rounded border border-[#DCE3E7] bg-white px-1 py-0.2 font-mono text-[9px] text-[#526270] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#8FA3AD]">
                 Ctrl K
               </kbd>
             </button>
@@ -325,7 +325,7 @@ export function AppShell({
                   ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300"
                   : syncStatus === "error"
                   ? "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300"
-                  : "border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-[#1B2C31] dark:bg-[#0F1618] dark:text-zinc-400"
+                  : "border-[#DCE3E7] bg-[#EEF3F5] text-[#526270] dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#8FA3AD]"
               )}
             >
               <span
@@ -337,7 +337,7 @@ export function AppShell({
                     ? "bg-amber-500 animate-pulse"
                     : syncStatus === "error"
                     ? "bg-rose-500"
-                    : "bg-zinc-400"
+                    : "bg-[#526270] dark:bg-[#8FA3AD]"
                 )}
               />
               {syncStatus === "live"
@@ -354,7 +354,7 @@ export function AppShell({
               onClick={toggleSfx}
               aria-label={sfxOn ? "Mute UI sound effects" : "Unmute UI sound effects"}
               title={sfxOn ? "Mute UI sounds" : "Enable UI sounds"}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 dark:border-[#18262B] dark:bg-[#0A0E10] dark:text-zinc-400 dark:hover:text-cyan-300 dark:hover:border-cyan-500/40 transition-colors cursor-pointer overflow-hidden"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE3E7] bg-white text-[#526270] hover:bg-[#EEF3F5] hover:text-[#0F172A] hover:border-[#0E7490]/40 dark:border-[#182A30] dark:bg-[#0B1114] dark:text-[#8FA3AD] dark:hover:bg-[#111B1F] dark:hover:text-[#5BB5C0] dark:hover:border-[#1F6A7D] transition-colors cursor-pointer overflow-hidden"
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
@@ -366,7 +366,7 @@ export function AppShell({
                   className="inline-flex"
                 >
                   {sfxOn ? (
-                    <Volume2 className="h-3.5 w-3.5 text-sky-600 dark:text-[#5BB5C0]" />
+                    <Volume2 className="h-3.5 w-3.5 text-[#0E7490] dark:text-[#5BB5C0]" />
                   ) : (
                     <VolumeX className="h-3.5 w-3.5" />
                   )}
@@ -378,7 +378,7 @@ export function AppShell({
               onClick={toggleTheme}
               aria-label="Toggle theme"
               title={theme === "dark" ? "Switch to Light Theme" : "Switch to Dark Theme"}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 dark:border-[#18262B] dark:bg-[#0A0E10] dark:text-cyan-400 dark:hover:text-cyan-300 dark:hover:border-cyan-500/40 transition-colors cursor-pointer overflow-hidden"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE3E7] bg-white text-[#526270] hover:bg-[#EEF3F5] hover:text-[#0F172A] hover:border-[#0E7490]/40 dark:border-[#182A30] dark:bg-[#0B1114] dark:text-[#5BB5C0] dark:hover:bg-[#111B1F] dark:hover:text-[#5BB5C0] dark:hover:border-[#1F6A7D] transition-colors cursor-pointer overflow-hidden"
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
@@ -400,11 +400,11 @@ export function AppShell({
             <Link
               href="/notifications"
               aria-label="Notifications"
-              className="relative hidden sm:flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 dark:border-[#18262B] dark:bg-[#0A0E10] dark:text-zinc-400 dark:hover:text-cyan-300 transition-colors"
+              className="relative hidden sm:flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE3E7] bg-white text-[#526270] hover:bg-[#EEF3F5] hover:text-[#0F172A] hover:border-[#0E7490]/40 dark:border-[#182A30] dark:bg-[#0B1114] dark:text-[#8FA3AD] dark:hover:bg-[#111B1F] dark:hover:text-[#5BB5C0] dark:hover:border-[#1F6A7D] transition-colors"
             >
               <Bell className="h-3.5 w-3.5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-black dark:bg-rose-500" />
+                <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-[#0E7490] dark:bg-[#5BB5C0]" />
               )}
             </Link>
           </div>
@@ -412,16 +412,16 @@ export function AppShell({
 
         {/* Mobile Secondary Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-b border-zinc-200 bg-white dark:border-[#142024] dark:bg-[#070A0B] px-4 py-3 space-y-1">
+          <div className="lg:hidden border-b border-[#DCE3E7] bg-white dark:border-[#182A30] dark:bg-[#070C0E] px-4 py-3 space-y-1">
             <button
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
                 setCreateTeamOpen(true);
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#0D1619] dark:hover:text-zinc-100"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#526270] hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#111B1F] dark:hover:text-[#F1F5F9]"
             >
-              <Plus className="h-3.5 w-3.5 text-[#5BB5C0]" />
+              <Plus className="h-3.5 w-3.5 text-[#0E7490] dark:text-[#5BB5C0]" />
               <span>Create Team & Deadline</span>
             </button>
             {[...PRIMARY_NAV, ...SECONDARY_NAV].map((item) => {
@@ -435,8 +435,8 @@ export function AppShell({
                   className={cn(
                     "flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium",
                     active
-                      ? "bg-black text-white dark:bg-[#134E5E]"
-                      : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-[#0D1619] dark:hover:text-zinc-100"
+                      ? "bg-[#0E7490] text-white dark:bg-[#134E5E] dark:border dark:border-[#1F6A7D] dark:text-white"
+                      : "text-[#526270] hover:text-[#0F172A] hover:bg-[#EEF3F5] dark:text-[#8FA3AD] dark:hover:bg-[#111B1F] dark:hover:text-[#F1F5F9]"
                   )}
                 >
                   <span className="flex items-center gap-2.5">
@@ -469,7 +469,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-zinc-200 bg-white/95 dark:border-[#142024] dark:bg-[#050708]/95 backdrop-blur-md px-1.5 py-1.5 overflow-x-auto"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-[#DCE3E7] bg-white/95 dark:border-[#182A30] dark:bg-[#070C0E]/95 backdrop-blur-md px-1.5 py-1.5 overflow-x-auto"
       >
         {PRIMARY_NAV.slice(0, 5).map((item) => {
           const Icon = item.icon;
@@ -481,8 +481,8 @@ export function AppShell({
               className={cn(
                 "relative flex flex-col items-center gap-1 rounded-lg px-2.5 py-1.5 text-[10px] font-medium transition-colors",
                 active
-                  ? "bg-black text-white dark:bg-[#134E5E] dark:text-white"
-                  : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                  ? "bg-[#0E7490] text-white dark:bg-[#134E5E] dark:border dark:border-[#1F6A7D] dark:text-white"
+                  : "text-[#526270] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:text-[#F1F5F9]"
               )}
             >
               <Icon className="h-4 w-4" />
