@@ -11,6 +11,7 @@ import React, {
 import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import {
   collection,
+  deleteDoc,
   doc,
   onSnapshot,
   setDoc,
@@ -25,9 +26,11 @@ import type {
   ApplicationStatus,
   Hackathon,
   LifecycleStatus,
+  Meeting,
   Milestone,
   MilestoneStatus,
   NotificationItem,
+  ResearchEntry,
   Task,
   TaskPriority,
   TaskStatus,
@@ -47,6 +50,8 @@ interface CalyxState {
   hackathons: Hackathon[];
   milestones: Milestone[];
   tasks: Task[];
+  meetings: Meeting[];
+  research: ResearchEntry[];
   activities: ActivityItem[];
   notifications: NotificationItem[];
 }
@@ -62,6 +67,8 @@ function createInitialState(): CalyxState {
     hackathons: [],
     milestones: [],
     tasks: [],
+    meetings: [],
+    research: [],
     activities: [],
     notifications: [],
   };
@@ -92,6 +99,11 @@ interface CalyxContextValue extends CalyxState {
   addHackathon: (
     data: Omit<Hackathon, "id" | "createdBy" | "createdAt" | "updatedAt">
   ) => string;
+  updateHackathon: (
+    id: string,
+    updates: Partial<Omit<Hackathon, "id" | "createdBy" | "createdAt">>
+  ) => void;
+  deleteHackathon: (id: string) => void;
   updateHackathonStatuses: (
     id: string,
     updates: {
@@ -102,12 +114,38 @@ interface CalyxContextValue extends CalyxState {
   addMilestone: (
     data: Omit<Milestone, "id" | "createdBy" | "createdAt" | "updatedAt">
   ) => void;
+  updateMilestone: (
+    id: string,
+    updates: Partial<Omit<Milestone, "id" | "createdBy" | "createdAt">>
+  ) => void;
+  deleteMilestone: (id: string) => void;
   updateMilestoneStatus: (id: string, status: MilestoneStatus) => void;
   addTask: (
     data: Omit<Task, "id" | "createdBy" | "createdAt" | "updatedAt">
   ) => void;
+  updateTask: (
+    id: string,
+    updates: Partial<Omit<Task, "id" | "createdBy" | "createdAt">>
+  ) => void;
+  deleteTask: (id: string) => void;
   updateTaskStatus: (id: string, status: TaskStatus) => void;
   updateTaskPriority: (id: string, priority: TaskPriority) => void;
+  addMeeting: (
+    data: Omit<Meeting, "id" | "createdBy" | "createdAt" | "updatedAt">
+  ) => string;
+  updateMeeting: (
+    id: string,
+    updates: Partial<Omit<Meeting, "id" | "createdBy" | "createdAt">>
+  ) => void;
+  deleteMeeting: (id: string) => void;
+  addResearch: (
+    data: Omit<ResearchEntry, "id" | "createdBy" | "createdAt" | "updatedAt">
+  ) => string;
+  updateResearch: (
+    id: string,
+    updates: Partial<Omit<ResearchEntry, "id" | "createdBy" | "createdAt">>
+  ) => void;
+  deleteResearch: (id: string) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   toggleFcmPreference: () => void;
@@ -138,10 +176,18 @@ function getReadableError(err: unknown): string {
 interface FirestoreTeamDoc extends Team {
   kind: "team";
 }
+interface FirestoreMeetingDoc extends Meeting {
+  kind: "meeting";
+}
+interface FirestoreResearchDoc extends ResearchEntry {
+  kind: "research";
+}
 
 type FirestoreHackathonDoc =
   | (Hackathon & { kind?: "hackathon" })
-  | FirestoreTeamDoc;
+  | FirestoreTeamDoc
+  | FirestoreMeetingDoc
+  | FirestoreResearchDoc;
 
 export function CalyxStoreProvider({
   children,
@@ -213,7 +259,6 @@ export function CalyxStoreProvider({
     [reportError]
   );
 
-  // Hydrate saved theme & active username on client mount
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setNowMs(Date.now());
@@ -235,7 +280,6 @@ export function CalyxStoreProvider({
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Apply theme class & persist theme locally
   useEffect(() => {
     if (!hydrated) return;
     document.documentElement.classList.toggle("dark", state.theme === "dark");
@@ -246,7 +290,6 @@ export function CalyxStoreProvider({
     }
   }, [state.theme, hydrated]);
 
-  // Listen to Firebase Auth state & auto-restore member session on reload
   useEffect(() => {
     if (!hydrated || !activeUsername || !auth || !db || !isFirebaseConfigured) {
       return;
@@ -276,7 +319,6 @@ export function CalyxStoreProvider({
     return () => unsubscribe();
   }, [hydrated, activeUsername, ensureFirebaseMember]);
 
-  // Real-time Firestore listeners once signed in
   useEffect(() => {
     if (!firebaseUid || !db || !isFirebaseConfigured) {
       return;
@@ -319,12 +361,14 @@ export function CalyxStoreProvider({
         (snap) => {
           const hackathons: Hackathon[] = [];
           const teams: Team[] = [];
+          const meetings: Meeting[] = [];
+          const research: ResearchEntry[] = [];
           const activeParentIds = new Set<string>();
 
           for (const d of snap.docs) {
             const raw = d.data() as FirestoreHackathonDoc;
-            activeParentIds.add(d.id);
             if (raw.kind === "team") {
+              activeParentIds.add(d.id);
               teams.push({
                 id: d.id,
                 name: raw.name,
@@ -334,11 +378,30 @@ export function CalyxStoreProvider({
                 members: Array.isArray(raw.members) ? raw.members : [],
                 createdAt: raw.createdAt,
               });
+            } else if (raw.kind === "meeting") {
+              meetings.push({
+                ...(raw as Meeting),
+                id: d.id,
+                attendees: Array.isArray(raw.attendees) ? raw.attendees : [],
+                actionItems: Array.isArray(raw.actionItems)
+                  ? raw.actionItems
+                  : [],
+              });
+            } else if (raw.kind === "research") {
+              research.push({
+                ...(raw as ResearchEntry),
+                id: d.id,
+                tags: Array.isArray(raw.tags) ? raw.tags : [],
+              });
             } else {
+              activeParentIds.add(d.id);
               hackathons.push({ ...(raw as Hackathon), id: d.id });
             }
 
-            if (!milestoneUnsubs.has(d.id)) {
+            if (
+              activeParentIds.has(d.id) &&
+              !milestoneUnsubs.has(d.id)
+            ) {
               const msRef = collection(
                 activeDb,
                 "teams",
@@ -364,7 +427,6 @@ export function CalyxStoreProvider({
             }
           }
 
-          // Clean up listeners for removed parents
           for (const [parentId, unsub] of milestoneUnsubs.entries()) {
             if (!activeParentIds.has(parentId)) {
               unsub();
@@ -376,10 +438,22 @@ export function CalyxStoreProvider({
 
           hackathons.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
           teams.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-          setState((prev) => ({ ...prev, hackathons, teams }));
+          meetings.sort((a, b) => b.dateOnly.localeCompare(a.dateOnly));
+          research.sort((a, b) => {
+            if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+            return b.dateOnly.localeCompare(a.dateOnly);
+          });
+
+          setState((prev) => ({
+            ...prev,
+            hackathons,
+            teams,
+            meetings,
+            research,
+          }));
           setSyncStatus("live");
         },
-        (err) => reportError("Hackathons listener failed", err)
+        (err) => reportError("Workspace listener failed", err)
       )
     );
 
@@ -613,7 +687,6 @@ export function CalyxStoreProvider({
       updatedAt: now,
     };
 
-    // Optimistic local update
     setState((prev) => ({
       ...prev,
       teams: [newTeam, ...prev.teams],
@@ -680,32 +753,42 @@ export function CalyxStoreProvider({
     return id;
   };
 
+  const updateHackathon: CalyxContextValue["updateHackathon"] = (
+    id,
+    updates
+  ) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      hackathons: prev.hackathons.map((h) =>
+        h.id === id ? { ...h, ...updates, updatedAt: now } : h
+      ),
+    }));
+    if (db && firebaseUid) {
+      const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
+      void updateDoc(ref, stripUndefined({ ...updates, updatedAt: now })).catch(
+        (err) => reportError("Update hackathon failed", err)
+      );
+    }
+  };
+
+  const deleteHackathon: CalyxContextValue["deleteHackathon"] = (id) => {
+    setState((prev) => ({
+      ...prev,
+      hackathons: prev.hackathons.filter((h) => h.id !== id),
+      milestones: prev.milestones.filter((m) => m.hackathonId !== id),
+    }));
+    if (db && firebaseUid) {
+      const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
+      void deleteDoc(ref).catch((err) =>
+        reportError("Delete hackathon failed", err)
+      );
+    }
+  };
+
   const updateHackathonStatuses: CalyxContextValue["updateHackathonStatuses"] =
     (id, updates) => {
-      const now = new Date().toISOString();
-      setState((prev) => {
-        const target = prev.hackathons.find((h) => h.id === id);
-        if (!target) return prev;
-        return {
-          ...prev,
-          hackathons: prev.hackathons.map((h) =>
-            h.id === id ? { ...h, ...updates, updatedAt: now } : h
-          ),
-          activities: pushActivityLocal(prev, {
-            actionType: "hackathon_added",
-            entityType: "hackathon",
-            entityId: id,
-            summary: `Updated ${target.name} status`,
-          }),
-        };
-      });
-
-      if (db && firebaseUid) {
-        const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
-        void updateDoc(ref, stripUndefined({ ...updates, updatedAt: now })).catch(
-          (err) => reportError("Update hackathon status failed", err)
-        );
-      }
+      updateHackathon(id, updates);
     };
 
   const addMilestone: CalyxContextValue["addMilestone"] = (data) => {
@@ -747,31 +830,18 @@ export function CalyxStoreProvider({
     }
   };
 
-  const updateMilestoneStatus: CalyxContextValue["updateMilestoneStatus"] = (
+  const updateMilestone: CalyxContextValue["updateMilestone"] = (
     id,
-    status
+    updates
   ) => {
     const target = state.milestones.find((m) => m.id === id);
     const now = new Date().toISOString();
-
-    setState((prev) => {
-      const ms = prev.milestones.find((m) => m.id === id);
-      if (!ms) return prev;
-      return {
-        ...prev,
-        milestones: prev.milestones.map((m) =>
-          m.id === id ? { ...m, status, updatedAt: now } : m
-        ),
-        activities: pushActivityLocal(prev, {
-          actionType:
-            status === "completed" ? "milestone_completed" : "deadline_updated",
-          entityType: "milestone",
-          entityId: id,
-          summary: `${status === "completed" ? "Completed" : "Updated"} milestone '${ms.title}'`,
-        }),
-      };
-    });
-
+    setState((prev) => ({
+      ...prev,
+      milestones: prev.milestones.map((m) =>
+        m.id === id ? { ...m, ...updates, updatedAt: now } : m
+      ),
+    }));
     if (db && firebaseUid && target) {
       const ref = doc(
         db,
@@ -782,10 +852,39 @@ export function CalyxStoreProvider({
         "milestones",
         id
       );
-      void updateDoc(ref, { status, updatedAt: now }).catch((err) =>
-        reportError("Update milestone failed", err)
+      void updateDoc(ref, stripUndefined({ ...updates, updatedAt: now })).catch(
+        (err) => reportError("Update milestone failed", err)
       );
     }
+  };
+
+  const deleteMilestone: CalyxContextValue["deleteMilestone"] = (id) => {
+    const target = state.milestones.find((m) => m.id === id);
+    setState((prev) => ({
+      ...prev,
+      milestones: prev.milestones.filter((m) => m.id !== id),
+    }));
+    if (db && firebaseUid && target) {
+      const ref = doc(
+        db,
+        "teams",
+        TEAM_ID,
+        "hackathons",
+        target.hackathonId,
+        "milestones",
+        id
+      );
+      void deleteDoc(ref).catch((err) =>
+        reportError("Delete milestone failed", err)
+      );
+    }
+  };
+
+  const updateMilestoneStatus: CalyxContextValue["updateMilestoneStatus"] = (
+    id,
+    status
+  ) => {
+    updateMilestone(id, { status });
   };
 
   const addTask: CalyxContextValue["addTask"] = (data) => {
@@ -800,21 +899,10 @@ export function CalyxStoreProvider({
       updatedAt: now,
     };
 
-    setState((prev) => {
-      const assignee = prev.members.find((m) => m.id === data.assignedTo);
-      return {
-        ...prev,
-        tasks: [newTask, ...prev.tasks],
-        activities: pushActivityLocal(prev, {
-          actionType: "task_assigned",
-          entityType: "task",
-          entityId: id,
-          summary: assignee
-            ? `Created task '${data.title}' for ${assignee.displayName}`
-            : `Created task '${data.title}'`,
-        }),
-      };
-    });
+    setState((prev) => ({
+      ...prev,
+      tasks: [newTask, ...prev.tasks],
+    }));
 
     if (db && firebaseUid) {
       const ref = doc(db, "teams", TEAM_ID, "tasks", id);
@@ -824,53 +912,165 @@ export function CalyxStoreProvider({
     }
   };
 
+  const updateTask: CalyxContextValue["updateTask"] = (id, updates) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((t) =>
+        t.id === id ? { ...t, ...updates, updatedAt: now } : t
+      ),
+    }));
+    if (db && firebaseUid) {
+      const ref = doc(db, "teams", TEAM_ID, "tasks", id);
+      void updateDoc(ref, stripUndefined({ ...updates, updatedAt: now })).catch(
+        (err) => reportError("Update task failed", err)
+      );
+    }
+  };
+
+  const deleteTask: CalyxContextValue["deleteTask"] = (id) => {
+    setState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.filter((t) => t.id !== id),
+    }));
+    if (db && firebaseUid) {
+      const ref = doc(db, "teams", TEAM_ID, "tasks", id);
+      void deleteDoc(ref).catch((err) =>
+        reportError("Delete task failed", err)
+      );
+    }
+  };
+
   const updateTaskStatus: CalyxContextValue["updateTaskStatus"] = (
     id,
     status
   ) => {
-    const now = new Date().toISOString();
-    setState((prev) => {
-      const target = prev.tasks.find((t) => t.id === id);
-      if (!target) return prev;
-      return {
-        ...prev,
-        tasks: prev.tasks.map((t) =>
-          t.id === id ? { ...t, status, updatedAt: now } : t
-        ),
-        activities: pushActivityLocal(prev, {
-          actionType:
-            status === "Completed" ? "task_completed" : "task_assigned",
-          entityType: "task",
-          entityId: id,
-          summary: `Moved '${target.title}' to ${status}`,
-        }),
-      };
-    });
-
-    if (db && firebaseUid) {
-      const ref = doc(db, "teams", TEAM_ID, "tasks", id);
-      void updateDoc(ref, { status, updatedAt: now }).catch((err) =>
-        reportError("Update task status failed", err)
-      );
-    }
+    updateTask(id, { status });
   };
 
   const updateTaskPriority: CalyxContextValue["updateTaskPriority"] = (
     id,
     priority
   ) => {
+    updateTask(id, { priority });
+  };
+
+  const addMeeting: CalyxContextValue["addMeeting"] = (data) => {
+    const id = `meet-${Date.now()}`;
     const now = new Date().toISOString();
+    const createdBy = state.currentUserId ?? firebaseUid ?? "member";
+    const newMeeting: Meeting = {
+      ...data,
+      id,
+      createdBy,
+      createdAt: now,
+      updatedAt: now,
+    };
+
     setState((prev) => ({
       ...prev,
-      tasks: prev.tasks.map((t) =>
-        t.id === id ? { ...t, priority, updatedAt: now } : t
+      meetings: [newMeeting, ...prev.meetings].sort((a, b) =>
+        b.dateOnly.localeCompare(a.dateOnly)
       ),
     }));
 
     if (db && firebaseUid) {
-      const ref = doc(db, "teams", TEAM_ID, "tasks", id);
-      void updateDoc(ref, { priority, updatedAt: now }).catch((err) =>
-        reportError("Update task priority failed", err)
+      const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
+      void setDoc(
+        ref,
+        stripUndefined({ ...newMeeting, kind: "meeting" as const })
+      ).catch((err) => reportError("Add meeting failed", err));
+    }
+    return id;
+  };
+
+  const updateMeeting: CalyxContextValue["updateMeeting"] = (id, updates) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      meetings: prev.meetings
+        .map((m) => (m.id === id ? { ...m, ...updates, updatedAt: now } : m))
+        .sort((a, b) => b.dateOnly.localeCompare(a.dateOnly)),
+    }));
+    if (db && firebaseUid) {
+      const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
+      void updateDoc(ref, stripUndefined({ ...updates, updatedAt: now })).catch(
+        (err) => reportError("Update meeting failed", err)
+      );
+    }
+  };
+
+  const deleteMeeting: CalyxContextValue["deleteMeeting"] = (id) => {
+    setState((prev) => ({
+      ...prev,
+      meetings: prev.meetings.filter((m) => m.id !== id),
+    }));
+    if (db && firebaseUid) {
+      const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
+      void deleteDoc(ref).catch((err) =>
+        reportError("Delete meeting failed", err)
+      );
+    }
+  };
+
+  const addResearch: CalyxContextValue["addResearch"] = (data) => {
+    const id = `res-${Date.now()}`;
+    const now = new Date().toISOString();
+    const createdBy = state.currentUserId ?? firebaseUid ?? "member";
+    const newEntry: ResearchEntry = {
+      ...data,
+      id,
+      createdBy,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      research: [newEntry, ...prev.research].sort((a, b) => {
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        return b.dateOnly.localeCompare(a.dateOnly);
+      }),
+    }));
+
+    if (db && firebaseUid) {
+      const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
+      void setDoc(
+        ref,
+        stripUndefined({ ...newEntry, kind: "research" as const })
+      ).catch((err) => reportError("Add research failed", err));
+    }
+    return id;
+  };
+
+  const updateResearch: CalyxContextValue["updateResearch"] = (id, updates) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      research: prev.research
+        .map((r) => (r.id === id ? { ...r, ...updates, updatedAt: now } : r))
+        .sort((a, b) => {
+          if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+          return b.dateOnly.localeCompare(a.dateOnly);
+        }),
+    }));
+    if (db && firebaseUid) {
+      const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
+      void updateDoc(ref, stripUndefined({ ...updates, updatedAt: now })).catch(
+        (err) => reportError("Update research failed", err)
+      );
+    }
+  };
+
+  const deleteResearch: CalyxContextValue["deleteResearch"] = (id) => {
+    setState((prev) => ({
+      ...prev,
+      research: prev.research.filter((r) => r.id !== id),
+    }));
+    if (db && firebaseUid) {
+      const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
+      void deleteDoc(ref).catch((err) =>
+        reportError("Delete research failed", err)
       );
     }
   };
@@ -882,7 +1082,6 @@ export function CalyxStoreProvider({
         n.id === id ? { ...n, isRead: true } : n
       ),
     }));
-
     if (db && firebaseUid) {
       const ref = doc(
         db,
@@ -908,7 +1107,6 @@ export function CalyxStoreProvider({
       ...prev,
       notifications: prev.notifications.map((n) => ({ ...n, isRead: true })),
     }));
-
     if (db && firebaseUid && unreadIds.length > 0) {
       const batch = writeBatch(db);
       const now = new Date().toISOString();
@@ -933,14 +1131,12 @@ export function CalyxStoreProvider({
   const toggleFcmPreference = () => {
     const current = state.members.find((m) => m.id === state.currentUserId);
     const nextVal = !(current?.fcmEnabled ?? false);
-
     setState((prev) => ({
       ...prev,
       members: prev.members.map((m) =>
         m.id === prev.currentUserId ? { ...m, fcmEnabled: nextVal } : m
       ),
     }));
-
     if (db && firebaseUid) {
       const ref = doc(db, "teams", TEAM_ID, "members", firebaseUid);
       void updateDoc(ref, { fcmEnabled: nextVal }).catch((err) =>
@@ -978,12 +1174,24 @@ export function CalyxStoreProvider({
         joinWorkspace,
         createTeamWithDeadline,
         addHackathon,
+        updateHackathon,
+        deleteHackathon,
         updateHackathonStatuses,
         addMilestone,
+        updateMilestone,
+        deleteMilestone,
         updateMilestoneStatus,
         addTask,
+        updateTask,
+        deleteTask,
         updateTaskStatus,
         updateTaskPriority,
+        addMeeting,
+        updateMeeting,
+        deleteMeeting,
+        addResearch,
+        updateResearch,
+        deleteResearch,
         markNotificationRead,
         markAllNotificationsRead,
         toggleFcmPreference,

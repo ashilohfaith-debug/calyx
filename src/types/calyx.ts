@@ -134,3 +134,36 @@ export interface Team {
   members: string[];
   createdAt: string;
 }
+
+export type MeetingStatus = "scheduled" | "completed" | "cancelled";
+
+export interface Meeting {
+  id: string;
+  title: string;
+  dateOnly: string; // YYYY-MM-DD (IST)
+  timeIST?: string; // HH:MM (24h, Asia/Kolkata)
+  meetLink?: string;
+  attendees: string[];
+  agenda?: string;
+  summary?: string;
+  decisions?: string;
+  actionItems?: string[];
+  status: MeetingStatus;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResearchEntry {
+  id: string;
+  dateOnly: string; // YYYY-MM-DD (IST)
+  author: string; // e.g. Kevin, Leela, Shiloh
+  title: string;
+  summary: string;
+  sourceUrl?: string;
+  tags: string[];
+  pinned: boolean;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
