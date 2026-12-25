@@ -12,9 +12,10 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
+import { StaggerGrid, StaggerItem } from "@/components/motion/ScrollReveal";
+import { SpotlightCard } from "@/components/motion/SpotlightCard";
 import { formatDateOnly, getTodayISTDateOnly } from "@/lib/dates/ist";
 import { useCalyx } from "@/lib/store/calyx-store";
 import type { Meeting, MeetingStatus } from "@/types/calyx";
@@ -143,9 +144,10 @@ export default function MeetingsPage() {
             }
           />
         ) : (
-          <div className="space-y-3">
+          <StaggerGrid className="space-y-3">
             {meetings.map((m) => (
-              <Card key={m.id} className="p-5 space-y-3">
+              <StaggerItem key={m.id}>
+                <SpotlightCard className="p-5 space-y-3">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -255,9 +257,10 @@ export default function MeetingsPage() {
                     )}
                   </div>
                 )}
-              </Card>
+                </SpotlightCard>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         )}
       </div>
 

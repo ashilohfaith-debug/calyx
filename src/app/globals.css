@@ -74,6 +74,20 @@ button:not(:disabled):active {
   }
 }
 
+@keyframes calyx-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+::selection {
+  background: rgba(91, 181, 192, 0.28);
+  color: inherit;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -88,6 +102,14 @@ button:not(:disabled):active {
   border-radius: 9999px;
 }
 
+.dark ::-webkit-scrollbar-thumb {
+  background: #1d2f35;
+}
+
 ::-webkit-scrollbar-thumb:hover {
   background: #a1a1aa;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #2c4750;
 }

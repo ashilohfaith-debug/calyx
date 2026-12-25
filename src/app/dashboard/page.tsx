@@ -3,13 +3,14 @@
 import React from "react";
 import Link from "next/link";
 import {
-  AlertCircle,
   ArrowUpRight,
+  BookOpen,
   CalendarClock,
   CheckCircle2,
   Clock,
   Plus,
   Trophy,
+  Video,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import {
@@ -21,6 +22,16 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { NumberTicker } from "@/components/ui/NumberTicker";
+import { BlurText } from "@/components/motion/BlurText";
+import { BorderBeam } from "@/components/motion/BorderBeam";
+import { DotPattern } from "@/components/motion/DotPattern";
+import { Magnetic } from "@/components/motion/Magnetic";
+import {
+  ScrollReveal,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/ScrollReveal";
+import { SpotlightCard } from "@/components/motion/SpotlightCard";
 import {
   formatCountdownLabel,
   formatDateOnly,
@@ -30,8 +41,17 @@ import {
 import { useCalyx } from "@/lib/store/calyx-store";
 
 export default function DashboardPage() {
-  const { hackathons, milestones, tasks, members, nowMs, updateMilestoneStatus } =
-    useCalyx();
+  const {
+    hackathons,
+    milestones,
+    tasks,
+    meetings,
+    research,
+    members,
+    currentMember,
+    nowMs,
+    updateMilestoneStatus,
+  } = useCalyx();
 
   const activeHackathons = hackathons.filter(
     (h) => h.lifecycleStatus !== "Completed" && h.lifecycleStatus !== "Withdrawn"
@@ -56,261 +76,332 @@ export default function DashboardPage() {
     : undefined;
 
   const openTasks = tasks.filter((t) => t.status !== "Completed");
-  const urgentOrOverdueTasks = openTasks.filter((t) => {
-    const days = getDaysRemainingIST({
-      isAllDay: true,
-      dateOnly: t.dueDateOnly,
-      nowMs,
-    });
-    return t.priority === "Urgent" || (days !== null && days <= 1);
-  });
+  const upcomingMeetings = meetings.filter((m) => m.status === "scheduled");
 
   return (
     <AppShell
       title="Command Center"
       subtitle="Stay organized. Never miss an opportunity."
       actions={
-        <Link href="/hackathons">
-          <Button variant="primary" size="sm">
-            <Plus className="h-3.5 w-3.5" />
-            New Hackathon
-          </Button>
-        </Link>
+        <Magnetic strength={0.18}>
+          <Link href="/hackathons">
+            <Button variant="primary" size="sm">
+              <Plus className="h-3.5 w-3.5" />
+              New Hackathon
+            </Button>
+          </Link>
+        </Magnetic>
       }
     >
       <div className="space-y-6">
-        {/* Next Deadline Spotlight */}
-        {nextDeadline && (
-          <Card className="relative overflow-hidden border-sky-200 dark:border-cyan-500/25 bg-white dark:bg-[#0A0E10] p-5">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-2 w-2 rounded-full bg-sky-400 dark:bg-[#134E5E]" />
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-sky-600 dark:text-[#8CD2DC]">
-                    Next Up · {formatCountdownLabel(nextDeadline.daysRemaining)}
-                  </span>
-                </div>
-                <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                  {nextDeadline.title}
-                </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {nextHackathon?.name ?? "Hackathon"} ·{" "}
-                  <span className="font-mono text-zinc-700 dark:text-zinc-300">
-                    {nextDeadline.isAllDay
-                      ? formatDateOnly(nextDeadline.dateOnly)
-                      : `${formatISTDateTime(nextDeadline.dueAt)} IST`}
-                  </span>
-                </p>
+        {/* Hero Command Banner */}
+        <div className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-6 dark:border-[#1A2D33] dark:bg-[#090E10]">
+          <DotPattern className="text-zinc-300/60 dark:text-[#1D353C]/50" />
+          <BorderBeam duration={11} colorFrom="#5BB5C0" colorTo="#0EA5E9" />
+
+          <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50/90 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-sky-600 dark:border-[#1E333A] dark:bg-[#0D1619] dark:text-[#5BB5C0]">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                {nextDeadline
+                  ? `Next up · ${formatCountdownLabel(nextDeadline.daysRemaining)}`
+                  : "All clear · Ready to build"}
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => updateMilestoneStatus(nextDeadline.id, "completed")}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                  Mark Done
-                </Button>
-                {nextHackathon && (
-                  <Link href={`/hackathons/${nextHackathon.id}`}>
-                    <Button size="sm" variant="ghost">
-                      Open
-                      <ArrowUpRight className="h-3.5 w-3.5" />
+              <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                <BlurText
+                  text={
+                    nextDeadline
+                      ? nextDeadline.title
+                      : `Welcome back, ${currentMember?.displayName ?? "Builder"}`
+                  }
+                />
+              </h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                {nextDeadline ? (
+                  <>
+                    {nextHackathon?.name ?? "Scheduled Milestone"} ·{" "}
+                    <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                      {nextDeadline.isAllDay
+                        ? formatDateOnly(nextDeadline.dateOnly)
+                        : `${formatISTDateTime(nextDeadline.dueAt)} IST`}
+                    </span>
+                  </>
+                ) : (
+                  "Track hackathons, deadlines, team meetings, and R&D research in real time."
+                )}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {nextDeadline ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      updateMilestoneStatus(nextDeadline.id, "completed")
+                    }
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                    Mark Done
+                  </Button>
+                  {nextHackathon && (
+                    <Link href={`/hackathons/${nextHackathon.id}`}>
+                      <Button size="sm" variant="primary">
+                        Open Hackathon
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Link href="/meetings">
+                    <Button size="sm" variant="secondary">
+                      <Video className="h-3.5 w-3.5 text-[#5BB5C0]" />
+                      Schedule Meet
                     </Button>
                   </Link>
-                )}
-              </div>
+                  <Link href="/research">
+                    <Button size="sm" variant="secondary">
+                      <BookOpen className="h-3.5 w-3.5 text-[#5BB5C0]" />
+                      Log Research
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
-          </Card>
-        )}
-
-        {/* Compact KPI Strip */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Card className="p-4">
-            <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Active Hackathons</p>
-            <div className="mt-2 flex items-baseline justify-between">
-              <NumberTicker
-                value={activeHackathons.length}
-                className="font-mono text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"
-              />
-              <Trophy className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
-            </div>
-          </Card>
-          <Card className="p-4">
-            <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Upcoming Deadlines</p>
-            <div className="mt-2 flex items-baseline justify-between">
-              <NumberTicker
-                value={pendingMilestones.length}
-                className="font-mono text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"
-              />
-              <CalendarClock className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
-            </div>
-          </Card>
-          <Card className="p-4">
-            <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Open Tasks</p>
-            <div className="mt-2 flex items-baseline justify-between">
-              <NumberTicker
-                value={openTasks.length}
-                className="font-mono text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"
-              />
-              <Clock className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
-            </div>
-          </Card>
-          <Card className="p-4">
-            <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Needs Attention</p>
-            <div className="mt-2 flex items-baseline justify-between">
-              <NumberTicker
-                value={urgentOrOverdueTasks.length}
-                className="font-mono text-2xl font-semibold tracking-tight text-zinc-600 dark:text-zinc-300"
-              />
-              <AlertCircle className="h-4 w-4 text-zinc-600 dark:text-zinc-300" />
-            </div>
-          </Card>
+          </div>
         </div>
 
-        {/* Main 2-Column Grid */}
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Approaching Milestones */}
-          <div className="lg:col-span-7 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Approaching Milestones
-              </h3>
-              <Link
-                href="/calendar"
-                className="text-xs text-sky-600 dark:text-[#5BB5C0] hover:text-sky-600 dark:text-[#8CD2DC] transition-colors"
-              >
-                Open Calendar →
-              </Link>
-            </div>
-            <Card className="divide-y divide-white/[0.06]">
-              {pendingMilestones.slice(0, 5).map((ms) => {
-                const hack = hackathons.find((h) => h.id === ms.hackathonId);
-                const owner = members.find((m) => m.id === ms.assignedMemberId);
-                const urgent = ms.daysRemaining !== null && ms.daysRemaining <= 2;
-                return (
-                  <div
-                    key={ms.id}
-                    className="flex items-center justify-between gap-3 p-3.5 hover:bg-white/[0.02] transition-colors"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => updateMilestoneStatus(ms.id, "completed")}
-                          title="Complete milestone"
-                          className="h-4 w-4 shrink-0 rounded-full border border-white/20 hover:border-emerald-400 hover:bg-emerald-500/15 transition-colors cursor-pointer"
-                        />
-                        <Link
-                          href={`/hackathons/${ms.hackathonId}`}
-                          className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100 hover:text-sky-600 dark:text-[#8CD2DC] transition-colors"
-                        >
-                          {ms.title}
-                        </Link>
+        {/* Spotlight KPI Bento Strip */}
+        <StaggerGrid className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StaggerItem>
+            <Link href="/hackathons" className="block h-full">
+              <SpotlightCard className="p-4 h-full">
+                <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  Active Hackathons
+                </p>
+                <div className="mt-2.5 flex items-baseline justify-between">
+                  <NumberTicker
+                    value={activeHackathons.length}
+                    className="font-mono text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50"
+                  />
+                  <Trophy className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
+                </div>
+              </SpotlightCard>
+            </Link>
+          </StaggerItem>
+
+          <StaggerItem>
+            <Link href="/calendar" className="block h-full">
+              <SpotlightCard className="p-4 h-full">
+                <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  Upcoming Deadlines
+                </p>
+                <div className="mt-2.5 flex items-baseline justify-between">
+                  <NumberTicker
+                    value={pendingMilestones.length}
+                    className="font-mono text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50"
+                  />
+                  <CalendarClock className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
+                </div>
+              </SpotlightCard>
+            </Link>
+          </StaggerItem>
+
+          <StaggerItem>
+            <Link href="/tasks" className="block h-full">
+              <SpotlightCard className="p-4 h-full">
+                <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  Open Tasks
+                </p>
+                <div className="mt-2.5 flex items-baseline justify-between">
+                  <NumberTicker
+                    value={openTasks.length}
+                    className="font-mono text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50"
+                  />
+                  <Clock className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
+                </div>
+              </SpotlightCard>
+            </Link>
+          </StaggerItem>
+
+          <StaggerItem>
+            <Link href="/research" className="block h-full">
+              <SpotlightCard className="p-4 h-full">
+                <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  Research & Meets
+                </p>
+                <div className="mt-2.5 flex items-baseline justify-between">
+                  <NumberTicker
+                    value={research.length + upcomingMeetings.length}
+                    className="font-mono text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50"
+                  />
+                  <BookOpen className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
+                </div>
+              </SpotlightCard>
+            </Link>
+          </StaggerItem>
+        </StaggerGrid>
+
+        {/* Main 2-Column Bento Grid */}
+        <ScrollReveal>
+          <div className="grid gap-6 lg:grid-cols-12">
+            {/* Approaching Milestones */}
+            <div className="lg:col-span-7 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Approaching Milestones
+                </h3>
+                <Link
+                  href="/calendar"
+                  className="text-xs text-sky-600 dark:text-[#5BB5C0] hover:underline"
+                >
+                  Open Calendar →
+                </Link>
+              </div>
+              <Card className="divide-y divide-zinc-100 dark:divide-[#162226]">
+                {pendingMilestones.slice(0, 5).map((ms) => {
+                  const hack = hackathons.find((h) => h.id === ms.hackathonId);
+                  const owner = members.find((m) => m.id === ms.assignedMemberId);
+                  const urgent =
+                    ms.daysRemaining !== null && ms.daysRemaining <= 2;
+                  return (
+                    <div
+                      key={ms.id}
+                      className="flex items-center justify-between gap-3 p-3.5 hover:bg-zinc-50 dark:hover:bg-[#0D1417] transition-colors"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() =>
+                              updateMilestoneStatus(ms.id, "completed")
+                            }
+                            title="Complete milestone"
+                            className="h-4 w-4 shrink-0 rounded-full border border-zinc-300 dark:border-[#2C4750] hover:border-emerald-400 hover:bg-emerald-500/15 transition-colors cursor-pointer"
+                          />
+                          <Link
+                            href={`/hackathons/${ms.hackathonId}`}
+                            className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100 hover:text-sky-600 dark:hover:text-[#8CD2DC] transition-colors"
+                          >
+                            {ms.title}
+                          </Link>
+                        </div>
+                        <p className="pl-6 truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                          {hack?.name ?? "Scheduled"}
+                          {owner ? ` · ${owner.displayName}` : ""}
+                        </p>
                       </div>
-                      <p className="pl-6 truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {hack?.name ?? "Hackathon"}
-                        {owner ? ` · ${owner.displayName}` : ""}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
                       <Badge tone={urgent ? "amber" : "neutral"}>
                         {formatCountdownLabel(ms.daysRemaining)}
                       </Badge>
                     </div>
-                  </div>
-                );
-              })}
-              {pendingMilestones.length === 0 && (
-                <p className="p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                  All milestones are completed.
-                </p>
-              )}
-            </Card>
-          </div>
-
-          {/* Pending Tasks & Ownership */}
-          <div className="lg:col-span-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Active Tasks
-              </h3>
-              <Link
-                href="/tasks"
-                className="text-xs text-sky-600 dark:text-[#5BB5C0] hover:text-sky-600 dark:text-[#8CD2DC] transition-colors"
-              >
-                Kanban Board →
-              </Link>
+                  );
+                })}
+                {pendingMilestones.length === 0 && (
+                  <p className="p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                    No pending milestones. Create a hackathon or team deadline to track it here.
+                  </p>
+                )}
+              </Card>
             </div>
-            <Card className="divide-y divide-white/[0.06]">
-              {openTasks.slice(0, 5).map((task) => {
-                const assignee = members.find((m) => m.id === task.assignedTo);
-                return (
-                  <div
-                    key={task.id}
-                    className="flex items-center justify-between gap-3 p-3.5"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
-                        {task.title}
-                      </p>
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {assignee ? assignee.displayName : "Unassigned"} ·{" "}
-                        {task.status}
-                      </p>
+
+            {/* Active Tasks */}
+            <div className="lg:col-span-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Active Tasks
+                </h3>
+                <Link
+                  href="/tasks"
+                  className="text-xs text-sky-600 dark:text-[#5BB5C0] hover:underline"
+                >
+                  Kanban Board →
+                </Link>
+              </div>
+              <Card className="divide-y divide-zinc-100 dark:divide-[#162226]">
+                {openTasks.slice(0, 5).map((task) => {
+                  const assignee = members.find((m) => m.id === task.assignedTo);
+                  return (
+                    <div
+                      key={task.id}
+                      className="flex items-center justify-between gap-3 p-3.5 hover:bg-zinc-50 dark:hover:bg-[#0D1417] transition-colors"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                          {task.title}
+                        </p>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          {assignee ? assignee.displayName : "Unassigned"} ·{" "}
+                          {task.status}
+                        </p>
+                      </div>
+                      <Badge tone={getPriorityTone(task.priority)}>
+                        {task.priority}
+                      </Badge>
                     </div>
-                    <Badge tone={getPriorityTone(task.priority)}>
-                      {task.priority}
-                    </Badge>
-                  </div>
-                );
-              })}
-            </Card>
+                  );
+                })}
+                {openTasks.length === 0 && (
+                  <p className="p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                    No open tasks right now.
+                  </p>
+                )}
+              </Card>
+            </div>
           </div>
-        </div>
+        </ScrollReveal>
 
         {/* Active Hackathons Pipeline */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Active Hackathons
-            </h3>
-            <Link
-              href="/hackathons"
-              className="text-xs text-sky-600 dark:text-[#5BB5C0] hover:text-sky-600 dark:text-[#8CD2DC] transition-colors"
-            >
-              View All →
-            </Link>
-          </div>
-          <div className="grid gap-3 md:grid-cols-3">
-            {activeHackathons.map((hack) => (
-              <Link key={hack.id} href={`/hackathons/${hack.id}`}>
-                <Card interactive className="p-4 h-full flex flex-col justify-between gap-4">
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                        {hack.name}
-                      </h4>
-                      <span className="rounded border border-zinc-200 dark:border-[#162226] px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-500 dark:text-zinc-400">
-                        {hack.mode}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                      {hack.organizer} · {formatDateOnly(hack.eventStartAt)}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <Badge tone={getLifecycleTone(hack.lifecycleStatus)}>
-                      {hack.lifecycleStatus}
-                    </Badge>
-                    <Badge tone={getApplicationTone(hack.applicationStatus)}>
-                      {hack.applicationStatus}
-                    </Badge>
-                  </div>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        </div>
+        {activeHackathons.length > 0 && (
+          <ScrollReveal delay={0.06}>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Active Hackathons
+                </h3>
+                <Link
+                  href="/hackathons"
+                  className="text-xs text-sky-600 dark:text-[#5BB5C0] hover:underline"
+                >
+                  View All →
+                </Link>
+              </div>
+              <StaggerGrid className="grid gap-3 md:grid-cols-3">
+                {activeHackathons.map((hack) => (
+                  <StaggerItem key={hack.id}>
+                    <Link href={`/hackathons/${hack.id}`} className="block h-full">
+                      <SpotlightCard className="p-4 h-full flex flex-col justify-between gap-4">
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <h4 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                              {hack.name}
+                            </h4>
+                            <span className="rounded border border-zinc-200 dark:border-[#1E333A] px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-500 dark:text-zinc-400">
+                              {hack.mode}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                            {hack.organizer} · {formatDateOnly(hack.eventStartAt)}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge tone={getLifecycleTone(hack.lifecycleStatus)}>
+                            {hack.lifecycleStatus}
+                          </Badge>
+                          <Badge tone={getApplicationTone(hack.applicationStatus)}>
+                            {hack.applicationStatus}
+                          </Badge>
+                        </div>
+                      </SpotlightCard>
+                    </Link>
+                  </StaggerItem>
+                ))}
+              </StaggerGrid>
+            </div>
+          </ScrollReveal>
+        )}
       </div>
     </AppShell>
   );

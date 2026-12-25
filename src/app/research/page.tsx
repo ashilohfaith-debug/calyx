@@ -13,9 +13,10 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
+import { StaggerGrid, StaggerItem } from "@/components/motion/ScrollReveal";
+import { SpotlightCard } from "@/components/motion/SpotlightCard";
 import { formatDateOnly, getTodayISTDateOnly } from "@/lib/dates/ist";
 import { useCalyx } from "@/lib/store/calyx-store";
 import type { ResearchEntry } from "@/types/calyx";
@@ -142,9 +143,10 @@ export default function ResearchPage() {
             }
           />
         ) : (
-          <div className="space-y-3">
+          <StaggerGrid className="space-y-3">
             {filtered.map((entry) => (
-              <Card key={entry.id} className="p-5 space-y-2.5">
+              <StaggerItem key={entry.id}>
+                <SpotlightCard className="p-5 space-y-2.5">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -219,9 +221,10 @@ export default function ResearchPage() {
                     ))}
                   </div>
                 )}
-              </Card>
+                </SpotlightCard>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         )}
       </div>
 

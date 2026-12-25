@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { AnimatedTabs } from "@/components/motion/AnimatedTabs";
 import { formatRelativeTime } from "@/lib/dates/ist";
 import { useCalyx } from "@/lib/store/calyx-store";
 
@@ -49,28 +50,15 @@ export default function NotificationsPage() {
       }
     >
       <div className="space-y-4 max-w-3xl">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setFilter("all")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              filter === "all"
-                ? "bg-sky-50 dark:bg-[#0D2E35] text-sky-700 dark:text-[#9AD8E0] border border-sky-200 dark:border-[#1B4B55]"
-                : "bg-white dark:bg-[#0A0E10] text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-[#162226]"
-            }`}
-          >
-            All ({notifications.length})
-          </button>
-          <button
-            onClick={() => setFilter("unread")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              filter === "unread"
-                ? "bg-sky-50 dark:bg-[#0D2E35] text-sky-700 dark:text-[#9AD8E0] border border-sky-200 dark:border-[#1B4B55]"
-                : "bg-white dark:bg-[#0A0E10] text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-[#162226]"
-            }`}
-          >
-            Unread ({unreadCount})
-          </button>
-        </div>
+        <AnimatedTabs
+          layoutId="notifications-filter-tab"
+          value={filter}
+          onChange={setFilter}
+          items={[
+            { value: "all", label: "All", count: notifications.length },
+            { value: "unread", label: "Unread", count: unreadCount },
+          ]}
+        />
 
         {visible.length === 0 ? (
           <EmptyState
@@ -79,7 +67,7 @@ export default function NotificationsPage() {
             description="No unread notifications right now."
           />
         ) : (
-          <Card className="divide-y divide-white/[0.06]">
+          <Card className="divide-y divide-zinc-100 dark:divide-[#162226]">
             {visible.map((n) => (
               <div
                 key={n.id}

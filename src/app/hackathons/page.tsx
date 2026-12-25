@@ -10,9 +10,11 @@ import {
   getLifecycleTone,
 } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
+import { AnimatedTabs } from "@/components/motion/AnimatedTabs";
+import { StaggerGrid, StaggerItem } from "@/components/motion/ScrollReveal";
+import { SpotlightCard } from "@/components/motion/SpotlightCard";
 import { formatDateOnly } from "@/lib/dates/ist";
 import { useCalyx } from "@/lib/store/calyx-store";
 import type {
@@ -109,20 +111,16 @@ export default function HackathonsPage() {
               className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-white dark:bg-[#0A0E10] pl-9 pr-3 text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:text-zinc-400 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
             />
           </div>
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            {["All", ...LIFECYCLE_OPTIONS.slice(0, 5)].map((status) => (
-              <button
-                key={status}
-                onClick={() => setLifecycleFilter(status)}
-                className={`rounded-lg px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                  lifecycleFilter === status
-                    ? "bg-sky-50 dark:bg-[#0D2E35] text-sky-700 dark:text-[#9AD8E0] border border-sky-200 dark:border-[#1B4B55]"
-                    : "bg-white dark:bg-[#0A0E10] text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-[#162226] hover:text-zinc-800 dark:text-zinc-200"
-                }`}
-              >
-                {status}
-              </button>
-            ))}
+          <div className="overflow-x-auto pb-1 sm:pb-0">
+            <AnimatedTabs
+              layoutId="hackathons-lifecycle-tab"
+              value={lifecycleFilter}
+              onChange={setLifecycleFilter}
+              items={["All", ...LIFECYCLE_OPTIONS.slice(0, 5)].map((status) => ({
+                value: status,
+                label: status,
+              }))}
+            />
           </div>
         </div>
 
@@ -140,17 +138,15 @@ export default function HackathonsPage() {
             }
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <StaggerGrid className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filtered.map((hack) => {
               const count = milestones.filter(
                 (m) => m.hackathonId === hack.id && m.status === "pending"
               ).length;
               return (
-                <Link key={hack.id} href={`/hackathons/${hack.id}`}>
-                  <Card
-                    interactive
-                    className="p-5 h-full flex flex-col justify-between gap-4"
-                  >
+                <StaggerItem key={hack.id}>
+                  <Link href={`/hackathons/${hack.id}`} className="block h-full">
+                    <SpotlightCard className="p-5 h-full flex flex-col justify-between gap-4">
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
@@ -191,11 +187,12 @@ export default function HackathonsPage() {
                         <span>{count} pending milestones</span>
                       </div>
                     </div>
-                  </Card>
-                </Link>
+                    </SpotlightCard>
+                  </Link>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGrid>
         )}
       </div>
 
