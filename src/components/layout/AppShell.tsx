@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import {
   Bell,
+  BookOpen,
   CalendarDays,
   CheckSquare,
   LayoutDashboard,
@@ -17,6 +18,7 @@ import {
   Sun,
   Trophy,
   Users,
+  Video,
   X,
 } from "lucide-react";
 import { CalyxLogo } from "@/components/ui/CalyxLogo";
@@ -29,6 +31,8 @@ const PRIMARY_NAV = [
   { href: "/hackathons", label: "Hackathons", icon: Trophy },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/tasks", label: "Tasks", icon: CheckSquare },
+  { href: "/meetings", label: "Meetings", icon: Video },
+  { href: "/research", label: "Research", icon: BookOpen },
   { href: "/notifications", label: "Notifications", icon: Bell },
 ];
 
@@ -58,6 +62,8 @@ export function AppShell({
     theme,
     toggleTheme,
     logout,
+    syncStatus,
+    syncError,
   } = useCalyx();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [createTeamOpen, setCreateTeamOpen] = useState(false);
@@ -256,6 +262,47 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            <span
+              title={
+                syncError
+                  ? syncError
+                  : syncStatus === "live"
+                  ? "Connected to Cloud Firestore (real-time)"
+                  : syncStatus === "connecting"
+                  ? "Connecting to Cloud Firestore..."
+                  : "Local mode"
+              }
+              className={cn(
+                "hidden md:inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium",
+                syncStatus === "live"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+                  : syncStatus === "connecting"
+                  ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300"
+                  : syncStatus === "error"
+                  ? "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300"
+                  : "border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-[#1B2C31] dark:bg-[#0F1618] dark:text-zinc-400"
+              )}
+            >
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  syncStatus === "live"
+                    ? "bg-emerald-500"
+                    : syncStatus === "connecting"
+                    ? "bg-amber-500 animate-pulse"
+                    : syncStatus === "error"
+                    ? "bg-rose-500"
+                    : "bg-zinc-400"
+                )}
+              />
+              {syncStatus === "live"
+                ? "Live"
+                : syncStatus === "connecting"
+                ? "Syncing"
+                : syncStatus === "error"
+                ? "Sync Error"
+                : "Local"}
+            </span>
             {actions}
             <button
               type="button"

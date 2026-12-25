@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "calyx": "node scripts/calyx-cli.mjs"
   },
   "dependencies": {
     "@fullcalendar/react": "^7.1.5",
