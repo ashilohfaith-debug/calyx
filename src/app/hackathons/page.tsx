@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Globe, MapPin, Plus, Search, Trophy } from "lucide-react";
+import { Globe, MapPin, Pencil, Plus, Search, Trash2, Trophy } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import {
   Badge,
@@ -14,10 +14,12 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
 import { AnimatedTabs } from "@/components/motion/AnimatedTabs";
 import { StaggerGrid, StaggerItem } from "@/components/motion/ScrollReveal";
-import { SpotlightCard } from "@/components/motion/SpotlightCard";
+import { TiltCard } from "@/components/motion/TiltCard";
 import { formatDateOnly } from "@/lib/dates/ist";
+import { playClick } from "@/lib/sound/sfx";
 import { useCalyx } from "@/lib/store/calyx-store";
 import type {
+  Hackathon,
   LifecycleStatus,
   ParticipationMode,
 } from "@/types/calyx";
@@ -32,11 +34,17 @@ const LIFECYCLE_OPTIONS: LifecycleStatus[] = [
   "Withdrawn",
 ];
 
+const INPUT_CLASS =
+  "h-9 w-full rounded-lg border border-zinc-200 bg-white px-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none dark:border-[#1B2C31] dark:bg-[#070B0C] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0]";
+
 export default function HackathonsPage() {
-  const { hackathons, milestones, addHackathon } = useCalyx();
+  const { hackathons, milestones, addHackathon, updateHackathon, deleteHackathon } =
+    useCalyx();
   const [query, setQuery] = useState("");
   const [lifecycleFilter, setLifecycleFilter] = useState<string>("All");
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Hackathon | null>(null);
 
   const [name, setName] = useState("");
   const [organizer, setOrganizer] = useState("");
@@ -57,34 +65,85 @@ export default function HackathonsPage() {
     return matchesQuery && matchesLifecycle;
   });
 
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !eventStartAt) return;
-    addHackathon({
-      name: name.trim(),
-      organizer: organizer.trim() || "Organizer TBD",
-      websiteUrl: websiteUrl.trim() || "https://example.com",
-      mode,
-      location: location.trim() || undefined,
-      eventStartAt,
-      eventEndAt: eventEndAt || eventStartAt,
-      eligibility: "Open",
-      teamSize: "2–4 members",
-      prizeInfo: prizeInfo.trim() || "TBD",
-      notes: "",
-      description: description.trim() || "Team hackathon workspace entry.",
-      lifecycleStatus: "Interested",
-      applicationStatus: "Not Started",
-    });
+  const resetForm = () => {
+    setEditingId(null);
     setName("");
     setOrganizer("");
     setWebsiteUrl("");
+    setMode("online");
     setLocation("");
     setEventStartAt("");
     setEventEndAt("");
     setPrizeInfo("");
     setDescription("");
+  };
+
+  const openCreateModal = () => {
+    playClick();
+    resetForm();
+    setModalOpen(true);
+  };
+
+  const openEditModal = (hack: Hackathon) => {
+    playClick();
+    setEditingId(hack.id);
+    setName(hack.name);
+    setOrganizer(hack.organizer);
+    setWebsiteUrl(hack.websiteUrl);
+    setMode(hack.mode);
+    setLocation(hack.location ?? "");
+    setEventStartAt(hack.eventStartAt);
+    setEventEndAt(hack.eventEndAt);
+    setPrizeInfo(hack.prizeInfo);
+    setDescription(hack.description);
+    setModalOpen(true);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !eventStartAt) return;
+    playClick();
+
+    if (editingId) {
+      updateHackathon(editingId, {
+        name: name.trim(),
+        organizer: organizer.trim() || "Organizer TBD",
+        websiteUrl: websiteUrl.trim() || "https://example.com",
+        mode,
+        location: location.trim() || undefined,
+        eventStartAt,
+        eventEndAt: eventEndAt || eventStartAt,
+        prizeInfo: prizeInfo.trim() || "TBD",
+        description: description.trim() || "Team hackathon workspace entry.",
+      });
+    } else {
+      addHackathon({
+        name: name.trim(),
+        organizer: organizer.trim() || "Organizer TBD",
+        websiteUrl: websiteUrl.trim() || "https://example.com",
+        mode,
+        location: location.trim() || undefined,
+        eventStartAt,
+        eventEndAt: eventEndAt || eventStartAt,
+        eligibility: "Open",
+        teamSize: "2–4 members",
+        prizeInfo: prizeInfo.trim() || "TBD",
+        notes: "",
+        description: description.trim() || "Team hackathon workspace entry.",
+        lifecycleStatus: "Interested",
+        applicationStatus: "Not Started",
+      });
+    }
+
+    resetForm();
     setModalOpen(false);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    playClick();
+    deleteHackathon(deleteTarget.id);
+    setDeleteTarget(null);
   };
 
   return (
@@ -92,7 +151,7 @@ export default function HackathonsPage() {
       title="Hackathons"
       subtitle="Track competitions with separate lifecycle and application states."
       actions={
-        <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+        <Button variant="primary" size="sm" onClick={openCreateModal}>
           <Plus className="h-3.5 w-3.5" />
           Add Hackathon
         </Button>
@@ -102,20 +161,23 @@ export default function HackathonsPage() {
         {/* Filter Bar */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search hackathons..."
-              className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-white dark:bg-[#0A0E10] pl-9 pr-3 text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:text-zinc-400 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+              className="h-9 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none dark:border-[#1B2C31] dark:bg-[#0A0E10] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0]"
             />
           </div>
           <div className="overflow-x-auto pb-1 sm:pb-0">
             <AnimatedTabs
               layoutId="hackathons-lifecycle-tab"
               value={lifecycleFilter}
-              onChange={setLifecycleFilter}
+              onChange={(next) => {
+                playClick();
+                setLifecycleFilter(next);
+              }}
               items={["All", ...LIFECYCLE_OPTIONS.slice(0, 5)].map((status) => ({
                 value: status,
                 label: status,
@@ -131,7 +193,7 @@ export default function HackathonsPage() {
             title="No hackathons match"
             description="Adjust your filters or add a new hackathon to track."
             action={
-              <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+              <Button variant="primary" size="sm" onClick={openCreateModal}>
                 <Plus className="h-3.5 w-3.5" />
                 Add Hackathon
               </Button>
@@ -145,50 +207,83 @@ export default function HackathonsPage() {
               ).length;
               return (
                 <StaggerItem key={hack.id}>
-                  <Link href={`/hackathons/${hack.id}`} className="block h-full">
-                    <SpotlightCard className="p-5 h-full flex flex-col justify-between gap-4">
-                    <div className="space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                          {hack.name}
-                        </h2>
-                        <span className="rounded border border-zinc-200 dark:border-[#162226] px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-500 dark:text-zinc-400">
-                          {hack.mode}
-                        </span>
-                      </div>
-                      <p className="line-clamp-2 text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                        {hack.description}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                        <span className="inline-flex items-center gap-1">
-                          <Globe className="h-3 w-3" />
-                          {hack.organizer}
-                        </span>
-                        {hack.location && (
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="h-3 w-3" />
-                            {hack.location}
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                  <TiltCard className="group/card">
+                    <div className="relative flex h-full flex-col justify-between gap-4 p-5">
+                      <Link
+                        href={`/hackathons/${hack.id}`}
+                        aria-label={`Open ${hack.name}`}
+                        className="absolute inset-0 z-10 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:focus-visible:ring-[#5BB5C0]"
+                      />
 
-                    <div className="space-y-3 border-t border-zinc-200 dark:border-[#162226] pt-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge tone={getLifecycleTone(hack.lifecycleStatus)}>
-                          {hack.lifecycleStatus}
-                        </Badge>
-                        <Badge tone={getApplicationTone(hack.applicationStatus)}>
-                          {hack.applicationStatus}
-                        </Badge>
+                      <div className="space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                            {hack.name}
+                          </h2>
+                          <div className="relative z-20 flex shrink-0 items-center gap-1">
+                            <span className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-600 dark:border-[#1B2C31] dark:bg-[#0D1518] dark:text-zinc-400">
+                              {hack.mode}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Edit ${hack.name}`}
+                              title="Edit hackathon"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEditModal(hack);
+                              }}
+                              className="rounded-md p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-500 dark:hover:bg-[#142226] dark:hover:text-[#9AD8E0] cursor-pointer"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Delete ${hack.name}`}
+                              title="Delete hackathon"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                playClick();
+                                setDeleteTarget(hack);
+                              }}
+                              className="rounded-md p-1 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-zinc-500 dark:hover:bg-rose-950/50 dark:hover:text-rose-300 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        <p className="line-clamp-2 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                          {hack.description}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                          <span className="inline-flex items-center gap-1">
+                            <Globe className="h-3 w-3" />
+                            {hack.organizer}
+                          </span>
+                          {hack.location && (
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="h-3 w-3" />
+                              {hack.location}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
-                        <span>{formatDateOnly(hack.eventStartAt)}</span>
-                        <span>{count} pending milestones</span>
+
+                      <div className="space-y-3 border-t border-zinc-200 dark:border-[#162226] pt-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge tone={getLifecycleTone(hack.lifecycleStatus)}>
+                            {hack.lifecycleStatus}
+                          </Badge>
+                          <Badge tone={getApplicationTone(hack.applicationStatus)}>
+                            {hack.applicationStatus}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
+                          <span>{formatDateOnly(hack.eventStartAt)}</span>
+                          <span>{count} pending milestones</span>
+                        </div>
                       </div>
                     </div>
-                    </SpotlightCard>
-                  </Link>
+                  </TiltCard>
                 </StaggerItem>
               );
             })}
@@ -196,14 +291,21 @@ export default function HackathonsPage() {
         )}
       </div>
 
-      {/* Add Hackathon Modal */}
+      {/* Add / Edit Hackathon Modal */}
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="Add Hackathon"
-        subtitle="Create a new competition workspace entry."
+        onClose={() => {
+          setModalOpen(false);
+          resetForm();
+        }}
+        title={editingId ? "Edit Hackathon" : "Add Hackathon"}
+        subtitle={
+          editingId
+            ? "Update competition details and schedule."
+            : "Create a new competition workspace entry."
+        }
       >
-        <form onSubmit={handleCreate} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
@@ -214,7 +316,7 @@ export default function HackathonsPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. ETHGlobal Bangkok"
-                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
@@ -225,7 +327,7 @@ export default function HackathonsPage() {
                 value={organizer}
                 onChange={(e) => setOrganizer(e.target.value)}
                 placeholder="e.g. ETHGlobal"
-                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+                className={INPUT_CLASS}
               />
             </div>
           </div>
@@ -238,7 +340,7 @@ export default function HackathonsPage() {
               <select
                 value={mode}
                 onChange={(e) => setMode(e.target.value as ParticipationMode)}
-                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+                className={`${INPUT_CLASS} px-2.5 [color-scheme:light] dark:[color-scheme:dark]`}
               >
                 <option value="online">Online</option>
                 <option value="offline">Offline</option>
@@ -254,7 +356,7 @@ export default function HackathonsPage() {
                 type="date"
                 value={eventStartAt}
                 onChange={(e) => setEventStartAt(e.target.value)}
-                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-2.5 font-mono text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+                className={`${INPUT_CLASS} px-2.5 font-mono [color-scheme:light] dark:[color-scheme:dark]`}
               />
             </div>
             <div>
@@ -265,12 +367,12 @@ export default function HackathonsPage() {
                 type="date"
                 value={eventEndAt}
                 onChange={(e) => setEventEndAt(e.target.value)}
-                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-2.5 font-mono text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+                className={`${INPUT_CLASS} px-2.5 font-mono [color-scheme:light] dark:[color-scheme:dark]`}
               />
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
                 Website URL
@@ -279,7 +381,18 @@ export default function HackathonsPage() {
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
                 placeholder="https://..."
-                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+                Location
+              </label>
+              <input
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="e.g. Bengaluru / Remote"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
@@ -290,7 +403,7 @@ export default function HackathonsPage() {
                 value={prizeInfo}
                 onChange={(e) => setPrizeInfo(e.target.value)}
                 placeholder="e.g. $50,000"
-                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+                className={INPUT_CLASS}
               />
             </div>
           </div>
@@ -304,19 +417,60 @@ export default function HackathonsPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Track focus, idea summary, or notes..."
-              className="w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] p-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+              className="w-full rounded-lg border border-zinc-200 bg-white p-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none dark:border-[#1B2C31] dark:bg-[#070B0C] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0]"
             />
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="ghost" onClick={() => setModalOpen(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setModalOpen(false);
+                resetForm();
+              }}
+            >
               Cancel
             </Button>
             <Button type="submit" variant="primary">
-              Create Hackathon
+              {editingId ? "Save Changes" : "Create Hackathon"}
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Hackathon"
+        subtitle={deleteTarget?.name}
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4">
+          <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+            Remove this hackathon and all its associated milestones from the workspace?
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setDeleteTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={handleConfirmDelete}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete
+            </Button>
+          </div>
+        </div>
       </Modal>
     </AppShell>
   );

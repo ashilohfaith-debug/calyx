@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   CheckCircle2,
   ExternalLink,
+  ListChecks,
   Pencil,
   Plus,
   Trash2,
@@ -14,11 +16,17 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
-import { StaggerGrid, StaggerItem } from "@/components/motion/ScrollReveal";
-import { SpotlightCard } from "@/components/motion/SpotlightCard";
+import { AnimatedTabs } from "@/components/motion/AnimatedTabs";
+import { StaggerGrid } from "@/components/motion/ScrollReveal";
+import { TactileStampButton } from "@/components/motion/TactileStamp";
+import { TiltCard } from "@/components/motion/TiltCard";
 import { formatDateOnly, getTodayISTDateOnly } from "@/lib/dates/ist";
+import { playClick, playStamp } from "@/lib/sound/sfx";
 import { useCalyx } from "@/lib/store/calyx-store";
+import { cn } from "@/lib/utils";
 import type { Meeting, MeetingStatus } from "@/types/calyx";
+
+type MeetingFilter = "all" | "scheduled" | "completed";
 
 const INPUT_CLASS =
   "w-full rounded-xl border border-zinc-200 bg-zinc-50/80 px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5BB5C0] focus:bg-white focus:outline-none dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-100 dark:placeholder:text-zinc-500";
@@ -26,6 +34,8 @@ const INPUT_CLASS =
 export default function MeetingsPage() {
   const { meetings, nowMs, addMeeting, updateMeeting, deleteMeeting, addTask } =
     useCalyx();
+  const [filter, setFilter] = useState<MeetingFilter>("all");
+  const [addedActions, setAddedActions] = useState<Record<string, boolean>>({});
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Meeting | null>(null);
   const [summaryTarget, setSummaryTarget] = useState<Meeting | null>(null);
@@ -41,7 +51,36 @@ export default function MeetingsPage() {
   const [decisionsText, setDecisionsText] = useState("");
   const [actionsInput, setActionsInput] = useState("");
 
+  const counts = useMemo(() => {
+    let scheduled = 0;
+    let completed = 0;
+    for (const m of meetings) {
+      if (m.status === "scheduled") scheduled += 1;
+      else if (m.status === "completed") completed += 1;
+    }
+    return {
+      all: meetings.length,
+      scheduled,
+      completed,
+    };
+  }, [meetings]);
+
+  const filterTabs = useMemo(
+    () => [
+      { value: "all" as const, label: "All", count: counts.all },
+      { value: "scheduled" as const, label: "Scheduled", count: counts.scheduled },
+      { value: "completed" as const, label: "Completed", count: counts.completed },
+    ],
+    [counts]
+  );
+
+  const filteredMeetings = useMemo(() => {
+    if (filter === "all") return meetings;
+    return meetings.filter((m) => m.status === filter);
+  }, [meetings, filter]);
+
   const openCreate = () => {
+    playClick();
     setEditing(null);
     setTitle("");
     setDateOnly(nowMs ? getTodayISTDateOnly(new Date(nowMs)) : "");
@@ -53,6 +92,7 @@ export default function MeetingsPage() {
   };
 
   const openEdit = (m: Meeting) => {
+    playClick();
     setEditing(m);
     setTitle(m.title);
     setDateOnly(m.dateOnly);
@@ -64,6 +104,7 @@ export default function MeetingsPage() {
   };
 
   const openSummary = (m: Meeting) => {
+    playClick();
     setSummaryTarget(m);
     setSummaryText(m.summary ?? "");
     setDecisionsText(m.decisions ?? "");
@@ -97,6 +138,7 @@ export default function MeetingsPage() {
         status: "scheduled",
       });
     }
+    playClick();
     setModalOpen(false);
   };
 
@@ -113,7 +155,27 @@ export default function MeetingsPage() {
       decisions: decisionsText.trim() || undefined,
       actionItems,
     });
+    playStamp();
     setSummaryTarget(null);
+  };
+
+  const handleToggleStamp = (m: Meeting) => {
+    const nextStatus: MeetingStatus =
+      m.status === "completed" ? "scheduled" : "completed";
+    updateMeeting(m.id, { status: nextStatus });
+  };
+
+  const handleConvertActionToTask = (m: Meeting, item: string, idx: number) => {
+    const key = `${m.id}::${idx}::${item}`;
+    if (addedActions[key]) return;
+    addTask({
+      title: item,
+      description: `From meeting: ${m.title} (${m.dateOnly})`,
+      status: "To Do",
+      priority: "Medium",
+    });
+    playStamp();
+    setAddedActions((prev) => ({ ...prev, [key]: true }));
   };
 
   const statusTone = (status: MeetingStatus) =>
@@ -131,6 +193,18 @@ export default function MeetingsPage() {
       }
     >
       <div className="space-y-4 max-w-4xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <AnimatedTabs
+            items={filterTabs}
+            value={filter}
+            onChange={(next) => {
+              playClick();
+              setFilter(next);
+            }}
+            layoutId="meetings-filter-tab"
+          />
+        </div>
+
         {meetings.length === 0 ? (
           <EmptyState
             icon={Video}
@@ -143,123 +217,225 @@ export default function MeetingsPage() {
               </Button>
             }
           />
+        ) : filteredMeetings.length === 0 ? (
+          <EmptyState
+            icon={Video}
+            title={`No ${filter} meetings`}
+            description={`There are currently no ${filter} meetings in the log.`}
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  playClick();
+                  setFilter("all");
+                }}
+              >
+                Show All Meetings
+              </Button>
+            }
+          />
         ) : (
           <StaggerGrid className="space-y-3">
-            {meetings.map((m) => (
-              <StaggerItem key={m.id}>
-                <SpotlightCard className="p-5 space-y-3">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                        {m.title}
-                      </h2>
-                      <Badge tone={statusTone(m.status)}>{m.status}</Badge>
-                    </div>
-                    <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                      {formatDateOnly(m.dateOnly)}
-                      {m.timeIST ? ` · ${m.timeIST} IST` : ""}
-                      {m.attendees.length > 0
-                        ? ` · ${m.attendees.join(", ")}`
-                        : ""}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                    {m.meetLink && (
-                      <a
-                        href={m.meetLink}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <Button size="sm" variant="secondary">
-                          Join
-                          <ExternalLink className="h-3 w-3" />
-                        </Button>
-                      </a>
+            <AnimatePresence mode="popLayout">
+              {filteredMeetings.map((m) => (
+                <motion.div
+                  key={m.id}
+                  layout
+                  initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                  transition={{
+                    layout: { type: "spring", stiffness: 360, damping: 30 },
+                    duration: 0.28,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                >
+                  <TiltCard
+                    maxTilt={3.5}
+                    className={cn(
+                      "p-5 space-y-3.5",
+                      m.status === "completed" &&
+                        "border-emerald-500/25 dark:border-emerald-500/25"
                     )}
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => openSummary(m)}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                      {m.summary ? "Edit Summary" : "Add Summary"}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => openEdit(m)}
-                      aria-label="Edit meeting"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => deleteMeeting(m.id)}
-                      aria-label="Delete meeting"
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-rose-400" />
-                    </Button>
-                  </div>
-                </div>
-
-                {m.agenda && (
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                    <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                      Agenda:
-                    </span>{" "}
-                    {m.agenda}
-                  </p>
-                )}
-
-                {(m.summary || m.decisions || (m.actionItems && m.actionItems.length > 0)) && (
-                  <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5 dark:border-[#1B2C31] dark:bg-[#0D1417]">
-                    {m.summary && (
-                      <p className="text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed">
-                        <span className="font-semibold">Summary:</span> {m.summary}
-                      </p>
-                    )}
-                    {m.decisions && (
-                      <p className="text-xs text-zinc-600 dark:text-zinc-300">
-                        <span className="font-semibold">Decisions:</span> {m.decisions}
-                      </p>
-                    )}
-                    {m.actionItems && m.actionItems.length > 0 && (
-                      <div className="space-y-1.5 pt-1">
-                        <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                          Action Items
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                            {m.title}
+                          </h2>
+                          <Badge tone={statusTone(m.status)}>{m.status}</Badge>
+                        </div>
+                        <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                          {formatDateOnly(m.dateOnly)}
+                          {m.timeIST ? ` · ${m.timeIST} IST` : ""}
+                          {m.attendees.length > 0
+                            ? ` · ${m.attendees.join(", ")}`
+                            : ""}
                         </p>
-                        {m.actionItems.map((item, idx) => (
-                          <div
-                            key={`${m.id}-action-${idx}`}
-                            className="flex items-center justify-between gap-2 text-xs text-zinc-700 dark:text-zinc-300"
-                          >
-                            <span className="truncate">• {item}</span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                addTask({
-                                  title: item,
-                                  description: `From meeting: ${m.title} (${m.dateOnly})`,
-                                  status: "To Do",
-                                  priority: "Medium",
-                                })
-                              }
-                              className="shrink-0 rounded-md border border-[#5BB5C0]/30 bg-[#5BB5C0]/10 px-2 py-0.5 text-[10px] font-medium text-[#0284C7] dark:text-[#5BB5C0] hover:bg-[#5BB5C0]/20 cursor-pointer"
-                            >
-                              + Task
-                            </button>
-                          </div>
-                        ))}
                       </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <TactileStampButton
+                          stamped={m.status === "completed"}
+                          label="Mark Done"
+                          stampedLabel="Completed"
+                          onStamp={() => handleToggleStamp(m)}
+                        />
+                        {m.meetLink && (
+                          <a
+                            href={m.meetLink}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => playClick()}
+                          >
+                            <Button size="sm" variant="secondary">
+                              Join
+                              <ExternalLink className="h-3 w-3" />
+                            </Button>
+                          </a>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => openSummary(m)}
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                          {m.summary ? "Edit Summary" : "Add Summary"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => openEdit(m)}
+                          aria-label="Edit meeting"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            playClick();
+                            deleteMeeting(m.id);
+                          }}
+                          aria-label="Delete meeting"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    {m.agenda && (
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                        <span className="font-medium text-zinc-800 dark:text-zinc-200">
+                          Agenda:
+                        </span>{" "}
+                        {m.agenda}
+                      </p>
                     )}
-                  </div>
-                )}
-                </SpotlightCard>
-              </StaggerItem>
-            ))}
+
+                    {(m.summary ||
+                      m.decisions ||
+                      (m.actionItems && m.actionItems.length > 0)) && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                        className="divide-y divide-zinc-200/80 rounded-xl border border-zinc-200/90 bg-zinc-50/75 dark:divide-[#192B31] dark:border-[#1E363E] dark:bg-[#0C1417]/90"
+                      >
+                        {m.summary && (
+                          <div className="p-3.5">
+                            <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#6EC2CC]">
+                              Summary
+                            </p>
+                            <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-200">
+                              {m.summary}
+                            </p>
+                          </div>
+                        )}
+                        {m.decisions && (
+                          <div className="p-3.5">
+                            <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#6EC2CC]">
+                              Key Decisions
+                            </p>
+                            <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                              {m.decisions}
+                            </p>
+                          </div>
+                        )}
+                        {m.actionItems && m.actionItems.length > 0 && (
+                          <div className="space-y-2 p-3.5">
+                            <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#6EC2CC]">
+                              <ListChecks className="h-3 w-3" />
+                              Action Items
+                            </div>
+                            <div className="space-y-1.5">
+                              {m.actionItems.map((item, idx) => {
+                                const actionKey = `${m.id}::${idx}::${item}`;
+                                const isAdded = Boolean(addedActions[actionKey]);
+                                return (
+                                  <div
+                                    key={`${m.id}-action-${idx}`}
+                                    className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200/70 bg-white/80 px-2.5 py-1.5 text-xs text-zinc-700 dark:border-[#192B31] dark:bg-[#090F12]/80 dark:text-zinc-300"
+                                  >
+                                    <span className="truncate">• {item}</span>
+                                    <motion.button
+                                      type="button"
+                                      whileTap={isAdded ? undefined : { scale: 0.94 }}
+                                      onClick={() =>
+                                        handleConvertActionToTask(m, item, idx)
+                                      }
+                                      disabled={isAdded}
+                                      className={cn(
+                                        "shrink-0 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold transition-colors",
+                                        isAdded
+                                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-emerald-400/40 dark:text-emerald-300 cursor-default"
+                                          : "border-[#5BB5C0]/35 bg-[#5BB5C0]/10 text-[#0284C7] hover:bg-[#5BB5C0]/20 dark:text-[#5BB5C0] cursor-pointer"
+                                      )}
+                                    >
+                                      <AnimatePresence mode="wait" initial={false}>
+                                        {isAdded ? (
+                                          <motion.span
+                                            key="added"
+                                            initial={{ opacity: 0, scale: 0.85 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            exit={{ opacity: 0, scale: 0.85 }}
+                                            transition={{
+                                              type: "spring",
+                                              stiffness: 460,
+                                              damping: 24,
+                                            }}
+                                            className="inline-block"
+                                          >
+                                            Added to Tasks ✓
+                                          </motion.span>
+                                        ) : (
+                                          <motion.span
+                                            key="add"
+                                            initial={{ opacity: 0, scale: 0.85 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            exit={{ opacity: 0, scale: 0.85 }}
+                                            transition={{ duration: 0.14 }}
+                                            className="inline-block"
+                                          >
+                                            + Task
+                                          </motion.span>
+                                        )}
+                                      </AnimatePresence>
+                                    </motion.button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+                  </TiltCard>
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </StaggerGrid>
         )}
       </div>

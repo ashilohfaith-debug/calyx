@@ -6,11 +6,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, KeyRound, ShieldCheck, User } from "lucide-react";
 import { CalyxLogo } from "@/components/ui/CalyxLogo";
 import { Button } from "@/components/ui/Button";
+import { AmbientMesh } from "@/components/motion/AmbientMesh";
 import { BlurText } from "@/components/motion/BlurText";
 import { BorderBeam } from "@/components/motion/BorderBeam";
 import { DotPattern } from "@/components/motion/DotPattern";
 import { Magnetic } from "@/components/motion/Magnetic";
 import { LOCAL_TEAM_ACCOUNTS } from "@/lib/auth/local-accounts";
+import { playClick, playStamp } from "@/lib/sound/sfx";
 import { useCalyx } from "@/lib/store/calyx-store";
 
 export default function OnboardingPage() {
@@ -20,6 +22,11 @@ export default function OnboardingPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const selectedAccount = LOCAL_TEAM_ACCOUNTS.find(
+    (a) => a.username === username.trim().toLowerCase()
+  );
+  const activeAccent = selectedAccount?.color ?? "#5BB5C0";
 
   useEffect(() => {
     if (authReady && activeUsername) {
@@ -37,67 +44,101 @@ export default function OnboardingPage() {
       setSubmitting(false);
       return;
     }
+    playStamp();
     router.push("/dashboard");
   };
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-[#050708] text-zinc-900 dark:text-zinc-100 flex flex-col justify-center px-4 py-12 relative overflow-hidden">
-      {/* Architectural Dot Grid + Subtle Top Ambient Cyan Glow */}
-      <DotPattern className="text-zinc-300/75 dark:text-[#1D353C]/55" />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-44 left-1/2 h-96 w-[44rem] -translate-x-1/2 rounded-full bg-[#5BB5C0]/12 dark:bg-[#5BB5C0]/10 blur-[120px]"
-      />
+      <DotPattern className="text-zinc-300/70 dark:text-[#1D353C]/50" />
+      <AmbientMesh className="opacity-70 dark:opacity-80" />
 
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 280, damping: 26 }}
         className="relative z-10 mx-auto w-full max-w-[400px]"
       >
-        {/* Brand & Kinetic Headline */}
+        {/* Bespoke Animated Botanical Emblem + Wordmark */}
         <div className="mb-8 flex flex-col items-center text-center">
-          <motion.div
-            initial={{ scale: 0.85, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 360, damping: 22 }}
-            className="mb-4 inline-flex items-center gap-2.5 rounded-full border border-zinc-200 bg-white/90 px-3.5 py-1.5 shadow-sm backdrop-blur-md dark:border-[#1E333A] dark:bg-[#0A0E10]/90"
-          >
-            <CalyxLogo className="h-5 w-5" />
-            <span className="font-display text-base font-bold tracking-tight lowercase text-sky-600 dark:text-[#5BB5C0]">
-              calyx
-            </span>
-            <span className="h-3 w-px bg-zinc-200 dark:bg-[#1E333A]" />
-            <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Command Center
-            </span>
-          </motion.div>
+          <div className="mb-4 flex flex-col items-center gap-3">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-zinc-200/90 bg-white shadow-md dark:border-[#1E333A] dark:bg-[#0A1013]">
+              <CalyxLogo className="h-9 w-9" />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-display text-2xl font-bold tracking-tight lowercase text-zinc-900 dark:text-zinc-50">
+                calyx
+              </span>
+              <span className="rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-widest text-zinc-500 dark:border-[#1E333A] dark:bg-[#0B1417] dark:text-[#76C4CE]">
+                HQ
+              </span>
+            </div>
+          </div>
 
-          <h1 className="font-display text-2xl sm:text-[26px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+          <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
             <BlurText text="Discover. Organize. Compete." />
           </h1>
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.22, duration: 0.35 }}
+            transition={{ delay: 0.2, duration: 0.35 }}
             className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400"
           >
-            Private real-time workspace synced via Cloud Firestore.
+            Private command center for Kevin, Leela &amp; Shiloh.
           </motion.p>
         </div>
 
-        {/* Animated BorderBeam Sign-in Card */}
+        {/* Dynamic-Accent BorderBeam Card */}
         <div className="relative rounded-2xl border border-zinc-200/90 dark:border-[#1A2D33] bg-white/95 dark:bg-[#090E10]/95 shadow-2xl backdrop-blur-xl">
-          <BorderBeam duration={9} colorFrom="#5BB5C0" colorTo="#0EA5E9" />
+          <BorderBeam duration={8} colorFrom={activeAccent} colorTo="#0EA5E9" />
 
           <div className="relative z-10 p-6">
-            <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Interactive Member Selector First — feels tactile & instant */}
+            <div className="mb-5">
+              <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                Select Member
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {LOCAL_TEAM_ACCOUNTS.map((acc) => {
+                  const selected =
+                    username.trim().toLowerCase() === acc.username;
+                  return (
+                    <motion.button
+                      key={acc.username}
+                      type="button"
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => {
+                        playClick();
+                        setUsername(acc.username);
+                        setError(null);
+                      }}
+                      className={`relative flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-[11px] font-semibold transition-all cursor-pointer ${
+                        selected
+                          ? "border-zinc-900 bg-zinc-900 text-white shadow-md dark:border-[#5BB5C0] dark:bg-[#102930] dark:text-white"
+                          : "border-zinc-200 bg-zinc-50/80 text-zinc-600 hover:border-zinc-300 dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-300 dark:hover:border-[#2C4750]"
+                      }`}
+                    >
+                      <span
+                        className="flex h-6 w-6 items-center justify-center rounded-full font-mono text-[10px] font-bold text-white shadow-sm"
+                        style={{ backgroundColor: acc.color }}
+                      >
+                        {acc.initials}
+                      </span>
+                      <span>{acc.displayName}</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-3.5">
               <div className="space-y-1.5">
                 <label
                   htmlFor="login-username"
                   className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
                 >
-                  <User className="h-3 w-3 text-[#5BB5C0]" />
+                  <User className="h-3 w-3" style={{ color: activeAccent }} />
                   Username
                 </label>
                 <input
@@ -106,9 +147,9 @@ export default function OnboardingPage() {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Enter username"
+                  placeholder="shiloh, kevin, or leela"
                   autoComplete="username"
-                  className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50/80 px-3.5 text-xs text-zinc-900 placeholder:text-zinc-400 transition-all focus:border-[#5BB5C0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5BB5C0]/20 dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0]/80 dark:focus:bg-[#101A1E] dark:focus:ring-[#5BB5C0]/15"
+                  className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50/80 px-3.5 text-xs text-zinc-900 placeholder:text-zinc-400 transition-all focus:border-[#5BB5C0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5BB5C0]/20 dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-100 dark:placeholder:text-zinc-500"
                 />
               </div>
 
@@ -117,8 +158,8 @@ export default function OnboardingPage() {
                   htmlFor="login-password"
                   className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
                 >
-                  <KeyRound className="h-3 w-3 text-[#5BB5C0]" />
-                  Password
+                  <KeyRound className="h-3 w-3" style={{ color: activeAccent }} />
+                  Passcode
                 </label>
                 <input
                   id="login-password"
@@ -126,9 +167,9 @@ export default function OnboardingPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
+                  placeholder="Enter passcode"
                   autoComplete="current-password"
-                  className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50/80 px-3.5 text-xs text-zinc-900 placeholder:text-zinc-400 transition-all focus:border-[#5BB5C0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5BB5C0]/20 dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0]/80 dark:focus:bg-[#101A1E] dark:focus:ring-[#5BB5C0]/15"
+                  className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50/80 px-3.5 text-xs text-zinc-900 placeholder:text-zinc-400 transition-all focus:border-[#5BB5C0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5BB5C0]/20 dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-100 dark:placeholder:text-zinc-500"
                 />
               </div>
 
@@ -152,58 +193,26 @@ export default function OnboardingPage() {
                   disabled={submitting}
                   className="w-full h-10"
                 >
-                  {submitting ? "Entering workspace..." : "Enter Workspace"}
+                  {submitting
+                    ? "Unlocking workspace..."
+                    : selectedAccount
+                    ? `Continue as ${selectedAccount.displayName}`
+                    : "Enter Workspace"}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </Magnetic>
             </form>
-
-            {/* Quick select team accounts */}
-            <div className="mt-5 border-t border-zinc-200 dark:border-[#1B2C31] pt-4">
-              <p className="mb-2.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                Team Accounts
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                {LOCAL_TEAM_ACCOUNTS.map((acc) => {
-                  const selected =
-                    username.trim().toLowerCase() === acc.username;
-                  return (
-                    <motion.button
-                      key={acc.username}
-                      type="button"
-                      whileHover={{ y: -1.5 }}
-                      whileTap={{ scale: 0.96 }}
-                      onClick={() => {
-                        setUsername(acc.username);
-                        setError(null);
-                      }}
-                      className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-[11px] font-medium transition-colors cursor-pointer ${
-                        selected
-                          ? "border-[#5BB5C0]/70 bg-[#5BB5C0]/15 text-[#0284C7] dark:text-[#A5DCE3] shadow-sm"
-                          : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-300 dark:hover:border-[#2C4750]"
-                      }`}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: acc.color }}
-                      />
-                      {acc.displayName}
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </div>
           </div>
         </div>
 
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
+          transition={{ delay: 0.25 }}
           className="mt-4 flex items-center justify-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400"
         >
           <ShieldCheck className="h-3.5 w-3.5 text-[#5BB5C0]" />
-          <span>Live Firestore sync · Asia/Kolkata (IST)</span>
+          <span>Real-time Cloud Firestore · Asia/Kolkata (IST)</span>
         </motion.div>
       </motion.div>
     </div>

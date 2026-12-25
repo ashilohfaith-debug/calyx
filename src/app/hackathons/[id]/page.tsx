@@ -2,18 +2,23 @@
 
 import React, { Suspense, use, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Calendar,
-  CheckCircle2,
   ExternalLink,
   MapPin,
+  Pencil,
   Plus,
   RotateCcw,
+  Trash2,
   Users,
   XCircle,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { HudFrame } from "@/components/motion/HudFrame";
+import { ScrollReveal } from "@/components/motion/ScrollReveal";
+import { TactileStampButton } from "@/components/motion/TactileStamp";
 import { Badge, getPriorityTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -24,8 +29,13 @@ import {
   formatISTDateTime,
   getDaysRemainingIST,
 } from "@/lib/dates/ist";
+import { playClick } from "@/lib/sound/sfx";
 import { useCalyx } from "@/lib/store/calyx-store";
-import type { ApplicationStatus, LifecycleStatus } from "@/types/calyx";
+import type {
+  ApplicationStatus,
+  LifecycleStatus,
+  Milestone,
+} from "@/types/calyx";
 
 const LIFECYCLE_OPTIONS: LifecycleStatus[] = [
   "Interested",
@@ -47,6 +57,9 @@ const APPLICATION_OPTIONS: ApplicationStatus[] = [
   "Accepted",
 ];
 
+const CONTROL_CLASS =
+  "h-9 w-full rounded-lg border border-zinc-200 bg-white px-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none dark:border-[#1B2C31] dark:bg-[#070B0C] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0] [color-scheme:light] dark:[color-scheme:dark]";
+
 export default function HackathonDetailPage({
   params,
 }: {
@@ -65,6 +78,7 @@ function HackathonDetailContent({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const router = useRouter();
   const {
     hackathons,
     milestones,
@@ -72,22 +86,29 @@ function HackathonDetailContent({
     members,
     nowMs,
     updateHackathonStatuses,
+    deleteHackathon,
     addMilestone,
+    updateMilestone,
+    deleteMilestone,
     updateMilestoneStatus,
   } = useCalyx();
 
   const hackathon = hackathons.find((h) => h.id === id);
   const [msModalOpen, setMsModalOpen] = useState(false);
+  const [editingMsId, setEditingMsId] = useState<string | null>(null);
   const [msTitle, setMsTitle] = useState("");
   const [msDesc, setMsDesc] = useState("");
   const [msDate, setMsDate] = useState("");
   const [msAssignee, setMsAssignee] = useState("");
+  const [confirmDeleteHackathon, setConfirmDeleteHackathon] = useState(false);
 
   if (!hackathon) {
     return (
       <AppShell title="Hackathon Not Found">
         <Card className="p-8 text-center">
-          <p className="text-sm text-zinc-700 dark:text-zinc-300">This hackathon could not be found.</p>
+          <p className="text-sm text-zinc-700 dark:text-zinc-300">
+            This hackathon could not be found.
+          </p>
           <Link href="/hackathons" className="mt-4 inline-block">
             <Button variant="secondary" size="sm">
               Back to Hackathons
@@ -101,24 +122,65 @@ function HackathonDetailContent({
   const hackMilestones = milestones.filter((m) => m.hackathonId === hackathon.id);
   const hackTasks = tasks.filter((t) => t.hackathonId === hackathon.id);
 
-  const handleAddMilestone = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!msTitle.trim() || !msDate) return;
-    addMilestone({
-      hackathonId: hackathon.id,
-      title: msTitle.trim(),
-      description: msDesc.trim(),
-      isAllDay: true,
-      dateOnly: msDate,
-      status: "pending",
-      assignedMemberId: msAssignee || undefined,
-      reminderOffsets: [7, 3, 1, 0],
-    });
+  const resetMsForm = () => {
+    setEditingMsId(null);
     setMsTitle("");
     setMsDesc("");
     setMsDate("");
     setMsAssignee("");
+  };
+
+  const openAddMilestone = () => {
+    playClick();
+    resetMsForm();
+    setMsModalOpen(true);
+  };
+
+  const openEditMilestone = (ms: Milestone) => {
+    playClick();
+    setEditingMsId(ms.id);
+    setMsTitle(ms.title);
+    setMsDesc(ms.description);
+    setMsDate(ms.dateOnly ?? "");
+    setMsAssignee(ms.assignedMemberId ?? "");
+    setMsModalOpen(true);
+  };
+
+  const handleSaveMilestone = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!msTitle.trim() || !msDate) return;
+    playClick();
+
+    if (editingMsId) {
+      updateMilestone(editingMsId, {
+        title: msTitle.trim(),
+        description: msDesc.trim(),
+        isAllDay: true,
+        dateOnly: msDate,
+        assignedMemberId: msAssignee || undefined,
+      });
+    } else {
+      addMilestone({
+        hackathonId: hackathon.id,
+        title: msTitle.trim(),
+        description: msDesc.trim(),
+        isAllDay: true,
+        dateOnly: msDate,
+        status: "pending",
+        assignedMemberId: msAssignee || undefined,
+        reminderOffsets: [7, 3, 1, 0],
+      });
+    }
+
+    resetMsForm();
     setMsModalOpen(false);
+  };
+
+  const handleDeleteHackathon = () => {
+    playClick();
+    deleteHackathon(hackathon.id);
+    setConfirmDeleteHackathon(false);
+    router.push("/hackathons");
   };
 
   return (
@@ -126,28 +188,39 @@ function HackathonDetailContent({
       title={hackathon.name}
       subtitle={`${hackathon.organizer} · ${hackathon.mode.toUpperCase()}`}
       actions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link href="/hackathons">
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" onClick={() => playClick()}>
               <ArrowLeft className="h-3.5 w-3.5" />
               All
             </Button>
           </Link>
-          <Button variant="primary" size="sm" onClick={() => setMsModalOpen(true)}>
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => {
+              playClick();
+              setConfirmDeleteHackathon(true);
+            }}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete
+          </Button>
+          <Button variant="primary" size="sm" onClick={openAddMilestone}>
             <Plus className="h-3.5 w-3.5" />
             Add Milestone
           </Button>
         </div>
       }
     >
-      <div className="space-y-6">
+      <div className="space-y-6 pt-2">
         {/* Status Controls & Metadata */}
-        <div className="grid gap-4 lg:grid-cols-3">
-          <Card className="lg:col-span-2 p-5 space-y-4">
+        <div className="grid gap-5 lg:grid-cols-3">
+          <HudFrame label="COMPETITION SPEC" className="lg:col-span-2 p-5 space-y-4">
             <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
               {hackathon.description}
             </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 pt-2 border-t border-zinc-200 dark:border-[#162226] text-xs">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 pt-3 border-t border-zinc-200 dark:border-[#162226] text-xs">
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Event Window
@@ -176,36 +249,40 @@ function HackathonDetailContent({
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200 dark:border-[#162226] text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-200 dark:border-[#162226] text-xs">
               <span className="text-zinc-500 dark:text-zinc-400">
-                Prize: <span className="text-zinc-800 dark:text-zinc-200">{hackathon.prizeInfo}</span>
+                Prize:{" "}
+                <span className="font-medium text-zinc-800 dark:text-zinc-200">
+                  {hackathon.prizeInfo}
+                </span>
               </span>
               <a
                 href={hackathon.websiteUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-sky-600 dark:text-[#5BB5C0] hover:text-sky-600 dark:text-[#8CD2DC]"
+                className="inline-flex items-center gap-1 text-sky-600 hover:text-sky-700 dark:text-[#5BB5C0] dark:hover:text-[#8CD2DC]"
               >
                 Official Website
                 <ExternalLink className="h-3 w-3" />
               </a>
             </div>
-          </Card>
+          </HudFrame>
 
           {/* Separate Lifecycle vs Application Status */}
-          <Card className="p-5 space-y-4">
+          <HudFrame label="STATUS CONTROL" className="p-5 space-y-4">
             <div>
               <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                 Hackathon Lifecycle
               </label>
               <select
                 value={hackathon.lifecycleStatus}
-                onChange={(e) =>
+                onChange={(e) => {
+                  playClick();
                   updateHackathonStatuses(hackathon.id, {
                     lifecycleStatus: e.target.value as LifecycleStatus,
-                  })
-                }
-                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+                  });
+                }}
+                className={CONTROL_CLASS}
               >
                 {LIFECYCLE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -221,12 +298,13 @@ function HackathonDetailContent({
               </label>
               <select
                 value={hackathon.applicationStatus}
-                onChange={(e) =>
+                onChange={(e) => {
+                  playClick();
                   updateHackathonStatuses(hackathon.id, {
                     applicationStatus: e.target.value as ApplicationStatus,
-                  })
-                }
-                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+                  });
+                }}
+                className={CONTROL_CLASS}
               >
                 {APPLICATION_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -241,24 +319,26 @@ function HackathonDetailContent({
                 <p className="text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Team Notes
                 </p>
-                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{hackathon.notes}</p>
+                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                  {hackathon.notes}
+                </p>
               </div>
             )}
-          </Card>
+          </HudFrame>
         </div>
 
         {/* Custom Milestones */}
-        <div className="space-y-3">
+        <ScrollReveal className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Custom Milestones ({hackMilestones.length})
             </h2>
-            <Button variant="secondary" size="sm" onClick={() => setMsModalOpen(true)}>
+            <Button variant="secondary" size="sm" onClick={openAddMilestone}>
               <Plus className="h-3.5 w-3.5" />
               New Milestone
             </Button>
           </div>
-          <Card className="divide-y divide-white/[0.06]">
+          <Card className="divide-y divide-zinc-200 dark:divide-[#162226]">
             {hackMilestones.map((ms) => {
               const days = getDaysRemainingIST({
                 isAllDay: ms.isAllDay,
@@ -273,13 +353,13 @@ function HackathonDetailContent({
                   className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={`text-xs font-medium ${
                           ms.status === "completed"
-                            ? "line-through text-zinc-500 dark:text-zinc-400"
+                            ? "line-through text-zinc-400 dark:text-zinc-500"
                             : ms.status === "cancelled"
-                            ? "line-through text-zinc-600"
+                            ? "line-through text-zinc-400 dark:text-zinc-500"
                             : "text-zinc-900 dark:text-zinc-100"
                         }`}
                       >
@@ -300,7 +380,9 @@ function HackathonDetailContent({
                       </Badge>
                     </div>
                     {ms.description && (
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">{ms.description}</p>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                        {ms.description}
+                      </p>
                     )}
                     <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                       {ms.isAllDay
@@ -309,36 +391,69 @@ function HackathonDetailContent({
                       {owner ? ` · Owner: ${owner.displayName}` : ""}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {ms.status === "pending" ? (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => updateMilestoneStatus(ms.id, "completed")}
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                          Complete
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => updateMilestoneStatus(ms.id, "cancelled")}
-                        >
-                          <XCircle className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
-                          Cancel
-                        </Button>
-                      </>
-                    ) : (
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {ms.status !== "cancelled" && (
+                      <TactileStampButton
+                        stamped={ms.status === "completed"}
+                        label="Complete"
+                        stampedLabel="Completed"
+                        onStamp={() =>
+                          updateMilestoneStatus(
+                            ms.id,
+                            ms.status === "completed" ? "pending" : "completed"
+                          )
+                        }
+                      />
+                    )}
+                    {ms.status === "pending" && (
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => updateMilestoneStatus(ms.id, "pending")}
+                        onClick={() => {
+                          playClick();
+                          updateMilestoneStatus(ms.id, "cancelled");
+                        }}
+                      >
+                        <XCircle className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+                        Cancel
+                      </Button>
+                    )}
+                    {ms.status === "cancelled" && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          playClick();
+                          updateMilestoneStatus(ms.id, "pending");
+                        }}
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         Reopen
                       </Button>
                     )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Edit milestone ${ms.title}`}
+                      title="Edit milestone"
+                      onClick={() => openEditMilestone(ms)}
+                      className="px-2"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      aria-label={`Delete milestone ${ms.title}`}
+                      title="Delete milestone"
+                      onClick={() => {
+                        playClick();
+                        deleteMilestone(ms.id);
+                      }}
+                      className="px-2"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 </div>
               );
@@ -349,19 +464,22 @@ function HackathonDetailContent({
               </p>
             )}
           </Card>
-        </div>
+        </ScrollReveal>
 
         {/* Linked Tasks */}
-        <div className="space-y-3">
+        <ScrollReveal delay={0.05} className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Linked Tasks ({hackTasks.length})
             </h2>
-            <Link href="/tasks" className="text-xs text-sky-600 dark:text-[#5BB5C0] hover:text-sky-600 dark:text-[#8CD2DC]">
+            <Link
+              href="/tasks"
+              className="text-xs text-sky-600 hover:text-sky-700 dark:text-[#5BB5C0] dark:hover:text-[#8CD2DC]"
+            >
               Manage in Kanban →
             </Link>
           </div>
-          <Card className="divide-y divide-white/[0.06]">
+          <Card className="divide-y divide-zinc-200 dark:divide-[#162226]">
             {hackTasks.map((task) => {
               const assignee = members.find((m) => m.id === task.assignedTo);
               return (
@@ -370,12 +488,16 @@ function HackathonDetailContent({
                   className="flex items-center justify-between gap-3 p-3.5"
                 >
                   <div>
-                    <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">{task.title}</p>
+                    <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                      {task.title}
+                    </p>
                     <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                       {assignee?.displayName ?? "Unassigned"} · {task.status}
                     </p>
                   </div>
-                  <Badge tone={getPriorityTone(task.priority)}>{task.priority}</Badge>
+                  <Badge tone={getPriorityTone(task.priority)}>
+                    {task.priority}
+                  </Badge>
                 </div>
               );
             })}
@@ -385,17 +507,24 @@ function HackathonDetailContent({
               </p>
             )}
           </Card>
-        </div>
+        </ScrollReveal>
       </div>
 
-      {/* Add Milestone Modal */}
+      {/* Add / Edit Milestone Modal */}
       <Modal
         open={msModalOpen}
-        onClose={() => setMsModalOpen(false)}
-        title="New Custom Milestone"
-        subtitle={`Add a deadline or round to ${hackathon.name}.`}
+        onClose={() => {
+          setMsModalOpen(false);
+          resetMsForm();
+        }}
+        title={editingMsId ? "Edit Milestone" : "New Custom Milestone"}
+        subtitle={
+          editingMsId
+            ? `Update deadline details for ${hackathon.name}.`
+            : `Add a deadline or round to ${hackathon.name}.`
+        }
       >
-        <form onSubmit={handleAddMilestone} className="space-y-3.5">
+        <form onSubmit={handleSaveMilestone} className="space-y-3.5">
           <div>
             <label className="mb-1 block text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
               Milestone Title *
@@ -405,7 +534,7 @@ function HackathonDetailContent({
               value={msTitle}
               onChange={(e) => setMsTitle(e.target.value)}
               placeholder="e.g. Round 2 Prototype Submission"
-              className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+              className={CONTROL_CLASS}
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -418,7 +547,7 @@ function HackathonDetailContent({
                 type="date"
                 value={msDate}
                 onChange={(e) => setMsDate(e.target.value)}
-                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-3 font-mono text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+                className={`${CONTROL_CLASS} font-mono`}
               />
             </div>
             <div>
@@ -428,7 +557,7 @@ function HackathonDetailContent({
               <select
                 value={msAssignee}
                 onChange={(e) => setMsAssignee(e.target.value)}
-                className="h-9 w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] px-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+                className={`${CONTROL_CLASS} px-2.5`}
               >
                 <option value="">Unassigned</option>
                 {members.map((m) => (
@@ -448,18 +577,59 @@ function HackathonDetailContent({
               value={msDesc}
               onChange={(e) => setMsDesc(e.target.value)}
               placeholder="Deliverables or submission instructions..."
-              className="w-full rounded-lg border border-zinc-200 dark:border-[#162226] bg-zinc-50 dark:bg-[#070B0C] p-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:border-sky-500 dark:focus:border-[#246A78] focus:outline-none"
+              className="w-full rounded-lg border border-zinc-200 bg-white p-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-sky-500 focus:outline-none dark:border-[#1B2C31] dark:bg-[#070B0C] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0]"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="ghost" onClick={() => setMsModalOpen(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setMsModalOpen(false);
+                resetMsForm();
+              }}
+            >
               Cancel
             </Button>
             <Button type="submit" variant="primary">
-              Add Milestone
+              {editingMsId ? "Save Changes" : "Add Milestone"}
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Delete Hackathon Confirmation Modal */}
+      <Modal
+        open={confirmDeleteHackathon}
+        onClose={() => setConfirmDeleteHackathon(false)}
+        title="Delete Hackathon"
+        subtitle={hackathon.name}
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4">
+          <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+            Delete this hackathon and all its custom milestones? You will be redirected back to the hackathons list.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setConfirmDeleteHackathon(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={handleDeleteHackathon}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete Hackathon
+            </Button>
+          </div>
+        </div>
       </Modal>
     </AppShell>
   );

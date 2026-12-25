@@ -2,12 +2,16 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUpRight,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Trash2,
 } from "lucide-react";
+import { AnimatedTabs } from "@/components/motion/AnimatedTabs";
+import { HudFrame } from "@/components/motion/HudFrame";
+import { TactileStampButton } from "@/components/motion/TactileStamp";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -18,10 +22,18 @@ import {
   getDaysRemainingIST,
   getTodayISTDateOnly,
 } from "@/lib/dates/ist";
+import { playClick } from "@/lib/sound/sfx";
 import { useCalyx } from "@/lib/store/calyx-store";
 import type { Milestone } from "@/types/calyx";
 
 type CalendarView = "year" | "month" | "week" | "agenda";
+
+const VIEW_TABS: { value: CalendarView; label: string }[] = [
+  { value: "year", label: "Year" },
+  { value: "month", label: "Month" },
+  { value: "week", label: "Week" },
+  { value: "agenda", label: "Agenda" },
+];
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const WEEKDAY_INITIALS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -55,10 +67,21 @@ function getMilestoneDateOnly(ms: Milestone): string {
 }
 
 export function SharedCalendar() {
-  const { milestones, hackathons, members, nowMs, updateMilestoneStatus } =
-    useCalyx();
+  const {
+    milestones,
+    hackathons,
+    members,
+    nowMs,
+    updateMilestoneStatus,
+    deleteMilestone,
+  } = useCalyx();
   const [view, setView] = useState<CalendarView>("month");
-  const [selected, setSelected] = useState<Milestone | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const selected = useMemo(
+    () => (selectedId ? milestones.find((m) => m.id === selectedId) ?? null : null),
+    [milestones, selectedId]
+  );
 
   const todayStr = useMemo(
     () => (nowMs ? getTodayISTDateOnly(new Date(nowMs)) : "2026-12-04"),
@@ -176,6 +199,7 @@ export function SharedCalendar() {
   }, [cursor.year]);
 
   const navigate = (dir: -1 | 1) => {
+    playClick();
     if (view === "year") {
       setCursor((prev) => ({
         ...prev,
@@ -201,8 +225,14 @@ export function SharedCalendar() {
   };
 
   const goToday = () => {
+    playClick();
     const [y, m, d] = todayStr.split("-").map(Number);
     setCursor({ year: y, month: m - 1, day: d });
+  };
+
+  const handleViewChange = (next: CalendarView) => {
+    playClick();
+    setView(next);
   };
 
   const selectedHackathon = selected
@@ -213,308 +243,344 @@ export function SharedCalendar() {
     : undefined;
 
   return (
-    <div className="space-y-4">
+    <HudFrame label="IST SCHEDULE" className="mt-2 p-4 sm:p-5 space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl p-3 bg-gradient-to-r from-[#7AD5DF] via-[#98C3EA] to-[#ADA4EC] text-white shadow-sm dark:bg-none dark:bg-[#070B0C] dark:border dark:border-[#142024]">
-        <div className="flex items-center gap-2">
-          <div className="inline-flex items-center rounded-lg bg-white/25 backdrop-blur-sm p-0.5 dark:border dark:border-[#1B2C31] dark:bg-[#0D1518]">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-zinc-200/90 bg-zinc-50/90 p-2.5 dark:border-[#162226] dark:bg-[#070B0C]">
+        <div className="flex items-center gap-2.5">
+          <div className="inline-flex items-center rounded-lg border border-zinc-200 bg-white p-0.5 shadow-2xs dark:border-[#1B2C31] dark:bg-[#0D1518]">
             <button
+              type="button"
               onClick={() => navigate(-1)}
               aria-label="Previous"
-              className="rounded-md p-1.5 text-white/95 hover:bg-white/20 hover:text-white dark:text-zinc-400 dark:hover:bg-[#142226] dark:hover:text-[#9AD8E0] cursor-pointer"
+              className="rounded-md p-1.5 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#142226] dark:hover:text-[#9AD8E0] cursor-pointer"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
             <button
+              type="button"
               onClick={goToday}
-              className="px-2.5 py-1 text-[11px] font-medium text-white hover:bg-white/20 rounded-md dark:text-[#7EC6D0] dark:hover:bg-[#142226] cursor-pointer"
+              className="rounded-md px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#7EC6D0] dark:hover:bg-[#142226] cursor-pointer"
             >
               Today
             </button>
             <button
+              type="button"
               onClick={() => navigate(1)}
               aria-label="Next"
-              className="rounded-md p-1.5 text-white/95 hover:bg-white/20 hover:text-white dark:text-zinc-400 dark:hover:bg-[#142226] dark:hover:text-[#9AD8E0] cursor-pointer"
+              className="rounded-md p-1.5 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#142226] dark:hover:text-[#9AD8E0] cursor-pointer"
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
-          <h2 className="text-sm font-semibold tracking-tight text-white dark:text-[#5BB5C0] ml-1">
+          <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-[#7EC6D0]">
             {headerLabel}
           </h2>
         </div>
 
-        <div className="inline-flex items-center rounded-lg bg-white/25 backdrop-blur-sm p-0.5 self-start sm:self-auto dark:border dark:border-[#1B2C31] dark:bg-[#0D1518]">
-          {(["year", "month", "week", "agenda"] as CalendarView[]).map((v) => (
-            <button
-              key={v}
-              onClick={() => setView(v)}
-              className={`rounded-md px-3 py-1 text-[11px] font-medium capitalize transition-colors cursor-pointer ${
-                view === v
-                  ? "bg-white text-[#5B87C7] font-semibold shadow-sm dark:bg-[#134E5E] dark:text-white"
-                  : "text-white/90 hover:text-white dark:text-zinc-400 dark:hover:text-[#9AD8E0]"
-              }`}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
+        <AnimatedTabs
+          layoutId="calendar-view-tabs"
+          items={VIEW_TABS}
+          value={view}
+          onChange={handleViewChange}
+          className="self-start sm:self-auto"
+        />
       </div>
 
-      {/* Year View */}
-      {view === "year" && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {yearMonths.map((m) => (
-            <div
-              key={m.monthIndex}
-              className="rounded-xl border border-zinc-200 bg-white p-3.5 dark:border-[#162226] dark:bg-[#070B0C]"
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setCursor({ year: cursor.year, month: m.monthIndex, day: 1 });
-                  setView("month");
-                }}
-                className="mb-2.5 flex w-full items-center justify-between text-left text-xs font-semibold text-zinc-900 hover:text-sky-600 dark:text-cyan-400 dark:hover:text-cyan-300 cursor-pointer"
-              >
-                <span>{m.name}</span>
-                <span className="font-mono text-[10px] font-normal text-zinc-400 dark:text-zinc-500">
-                  {cursor.year}
-                </span>
-              </button>
-              <div className="grid grid-cols-7 gap-1 mb-1">
-                {WEEKDAY_INITIALS.map((w, idx) => (
-                  <span
-                    key={idx}
-                    className="text-center font-mono text-[9px] font-medium text-zinc-400 dark:text-zinc-500"
+      {/* View Panels with Smooth Fade + Slide */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={view}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {/* Year View */}
+          {view === "year" && (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {yearMonths.map((m) => (
+                <div
+                  key={m.monthIndex}
+                  className="rounded-xl border border-zinc-200 bg-white p-3.5 transition-colors hover:border-zinc-300 dark:border-[#162226] dark:bg-[#070B0C] dark:hover:border-[#243B42]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setCursor({ year: cursor.year, month: m.monthIndex, day: 1 });
+                      setView("month");
+                    }}
+                    className="mb-2.5 flex w-full items-center justify-between text-left text-xs font-semibold text-zinc-900 hover:text-sky-600 dark:text-cyan-400 dark:hover:text-cyan-300 cursor-pointer"
                   >
-                    {w}
-                  </span>
+                    <span>{m.name}</span>
+                    <span className="font-mono text-[10px] font-normal text-zinc-400 dark:text-zinc-500">
+                      {cursor.year}
+                    </span>
+                  </button>
+                  <div className="grid grid-cols-7 gap-1 mb-1">
+                    {WEEKDAY_INITIALS.map((w, idx) => (
+                      <span
+                        key={idx}
+                        className="text-center font-mono text-[9px] font-medium text-zinc-400 dark:text-zinc-500"
+                      >
+                        {w}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-1">
+                    {m.cells.map((cell, idx) => {
+                      if (!cell) {
+                        return <span key={`blank-${idx}`} className="h-6" />;
+                      }
+                      const dayEvents = eventsByDate.get(cell.dateStr) ?? [];
+                      const isToday = cell.dateStr === todayStr;
+                      const hasEvents = dayEvents.length > 0;
+                      return (
+                        <button
+                          key={cell.dateStr}
+                          type="button"
+                          title={
+                            hasEvents
+                              ? dayEvents.map((e) => e.title).join(", ")
+                              : cell.dateStr
+                          }
+                          onClick={() => {
+                            playClick();
+                            if (hasEvents) {
+                              setSelectedId(dayEvents[0].id);
+                            } else {
+                              setCursor({
+                                year: cursor.year,
+                                month: m.monthIndex,
+                                day: cell.dayNum,
+                              });
+                              setView("month");
+                            }
+                          }}
+                          className={`relative flex h-6 items-center justify-center rounded-full text-[10px] font-mono transition-colors cursor-pointer ${
+                            isToday
+                              ? "bg-zinc-900 text-white font-semibold shadow-sm dark:bg-[#5BB5C0] dark:text-[#041013]"
+                              : hasEvents
+                              ? "bg-sky-50 text-sky-700 font-semibold border border-sky-200 hover:bg-sky-100 dark:bg-[#0D3840] dark:text-[#9AD8E0] dark:border-[#1B535E] dark:hover:bg-[#134E5E]"
+                              : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-[#101A1D]"
+                          }`}
+                        >
+                          {cell.dayNum}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Month View */}
+          {view === "month" && (
+            <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-[#162226] dark:bg-[#06090A]">
+              <div className="grid grid-cols-7 border-b border-zinc-200 bg-zinc-50 dark:border-[#162226] dark:bg-[#0A1012]">
+                {WEEKDAYS.map((day) => (
+                  <div
+                    key={day}
+                    className="px-2 py-2 text-center font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-cyan-400/80"
+                  >
+                    {day}
+                  </div>
                 ))}
               </div>
-              <div className="grid grid-cols-7 gap-1">
-                {m.cells.map((cell, idx) => {
-                  if (!cell) {
-                    return <span key={`blank-${idx}`} className="h-6" />;
-                  }
+              <div className="grid grid-cols-7">
+                {monthCells.map((cell, idx) => {
                   const dayEvents = eventsByDate.get(cell.dateStr) ?? [];
                   const isToday = cell.dateStr === todayStr;
                   const hasEvents = dayEvents.length > 0;
                   return (
-                    <button
-                      key={cell.dateStr}
-                      type="button"
-                      title={
-                        hasEvents
-                          ? dayEvents.map((e) => e.title).join(", ")
-                          : cell.dateStr
-                      }
-                      onClick={() => {
-                        if (hasEvents) {
-                          setSelected(dayEvents[0]);
-                        } else {
-                          setCursor({
-                            year: cursor.year,
-                            month: m.monthIndex,
-                            day: cell.dayNum,
-                          });
-                          setView("month");
-                        }
-                      }}
-                      className={`relative flex h-6 items-center justify-center rounded-full text-[10px] font-mono transition-colors cursor-pointer ${
+                    <div
+                      key={`${cell.dateStr}-${idx}`}
+                      className={`min-h-[96px] border-b border-r border-zinc-200 dark:border-[#121D20] p-1.5 transition-colors ${
+                        cell.inMonth
+                          ? "bg-white dark:bg-[#06090A]"
+                          : "bg-zinc-50/80 opacity-60 dark:bg-[#040607] dark:opacity-45"
+                      } ${
                         isToday
-                          ? "bg-gradient-to-br from-[#7AD5DF] to-[#ADA4EC] text-white font-semibold shadow-sm dark:bg-none dark:bg-white dark:text-black"
-                          : hasEvents
-                          ? "bg-sky-50 text-sky-700 font-semibold border border-sky-200 hover:bg-sky-100 dark:bg-[#0D3840] dark:text-[#9AD8E0] dark:border-[#1B535E] dark:hover:bg-[#134E5E]"
-                          : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-[#101A1D]"
+                          ? "ring-1 ring-inset ring-sky-400 bg-sky-50/40 dark:ring-cyan-400/70 dark:bg-teal-950/30"
+                          : ""
                       }`}
                     >
-                      {cell.dayNum}
-                    </button>
+                      <div className="mb-1 flex items-center justify-between px-1">
+                        <span
+                          className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] ${
+                            isToday
+                              ? "bg-zinc-900 font-semibold text-white shadow-sm dark:bg-[#5BB5C0] dark:text-[#041013]"
+                              : hasEvents
+                              ? "bg-sky-50 text-sky-700 font-semibold border border-sky-200 dark:bg-[#0D3840] dark:text-[#9AD8E0] dark:border-[#1B535E]"
+                              : "text-zinc-600 dark:text-zinc-400"
+                          }`}
+                        >
+                          {cell.dayNum}
+                        </span>
+                      </div>
+                      <div className="space-y-1">
+                        {dayEvents.map((ms) => (
+                          <button
+                            key={ms.id}
+                            type="button"
+                            onClick={() => {
+                              playClick();
+                              setSelectedId(ms.id);
+                            }}
+                            className={`w-full truncate rounded px-1.5 py-1 text-left text-[10px] font-medium transition-colors cursor-pointer ${
+                              ms.status === "completed"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200 line-through dark:bg-[#0B2D33] dark:text-[#7EC6D0] dark:border-[#164952]"
+                                : ms.status === "cancelled"
+                                ? "bg-rose-50 text-rose-600 border border-rose-200 line-through dark:bg-[#131E22] dark:text-zinc-400 dark:border-[#1B2C31]"
+                                : "bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 dark:bg-[#11424C] dark:text-[#CBECEF] dark:border-[#1D606D] dark:hover:bg-[#15525E]"
+                            }`}
+                          >
+                            {ms.title}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
             </div>
-          ))}
-        </div>
-      )}
+          )}
 
-      {/* Month View */}
-      {view === "month" && (
-        <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-[#162226] dark:bg-[#06090A]">
-          <div className="grid grid-cols-7 border-b border-zinc-200 bg-zinc-50 dark:border-[#162226] dark:bg-[#0A1012]">
-            {WEEKDAYS.map((day) => (
-              <div
-                key={day}
-                className="px-2 py-2 text-center font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-cyan-400/80"
-              >
-                {day}
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-7">
-            {monthCells.map((cell, idx) => {
-              const dayEvents = eventsByDate.get(cell.dateStr) ?? [];
-              const isToday = cell.dateStr === todayStr;
-              const hasEvents = dayEvents.length > 0;
-              return (
-                <div
-                  key={`${cell.dateStr}-${idx}`}
-                  className={`min-h-[96px] border-b border-r border-zinc-200 dark:border-[#121D20] p-1.5 transition-colors ${
-                    cell.inMonth
-                      ? "bg-white dark:bg-[#06090A]"
-                      : "bg-zinc-50/70 opacity-60 dark:bg-[#040607] dark:opacity-45"
-                  } ${
-                    isToday
-                      ? "ring-1 ring-inset ring-sky-400 bg-sky-50/40 dark:ring-cyan-400/70 dark:bg-teal-950/30"
-                      : ""
-                  }`}
-                >
-                  <div className="mb-1 flex items-center justify-between px-1">
-                    <span
-                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] ${
-                        isToday
-                          ? "bg-gradient-to-br from-[#7AD5DF] to-[#ADA4EC] font-semibold text-white shadow-sm dark:bg-none dark:bg-white dark:text-black"
-                          : hasEvents
-                          ? "bg-sky-50 text-sky-700 font-semibold dark:bg-[#0D3840] dark:text-[#9AD8E0] dark:border dark:border-[#1B535E]"
-                          : "text-zinc-500 dark:text-zinc-400"
-                      }`}
-                    >
-                      {cell.dayNum}
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    {dayEvents.map((ms) => (
-                      <button
-                        key={ms.id}
-                        onClick={() => setSelected(ms)}
-                        className={`w-full truncate rounded px-1.5 py-1 text-left text-[10px] font-medium transition-colors cursor-pointer ${
-                          ms.status === "completed"
-                            ? "bg-lime-50 text-lime-700 border border-lime-200 line-through dark:bg-[#0B2D33] dark:text-[#7EC6D0] dark:border-[#164952]"
-                            : ms.status === "cancelled"
-                            ? "bg-rose-50 text-rose-500 border border-rose-200 line-through dark:bg-[#131E22] dark:text-zinc-400 dark:border-[#1B2C31]"
-                            : "bg-gradient-to-r from-cyan-50 to-indigo-50 text-sky-800 border border-sky-200 hover:from-cyan-100 hover:to-indigo-100 dark:bg-none dark:bg-[#11424C] dark:text-[#CBECEF] dark:border-[#1D606D] dark:hover:bg-[#15525E]"
+          {/* Week View */}
+          {view === "week" && (
+            <div className="grid gap-2 sm:grid-cols-7">
+              {weekCells.map((cell) => {
+                const dayEvents = eventsByDate.get(cell.dateStr) ?? [];
+                const isToday = cell.dateStr === todayStr;
+                return (
+                  <div
+                    key={cell.dateStr}
+                    className={`min-h-[180px] rounded-xl border p-2.5 space-y-2 ${
+                      isToday
+                        ? "border-sky-300 bg-sky-50/40 dark:border-cyan-400/60 dark:bg-teal-950/30"
+                        : "border-zinc-200 bg-white dark:border-[#162226] dark:bg-[#070B0C]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between border-b border-zinc-200 dark:border-[#162226] pb-1.5">
+                      <span className="font-mono text-[10px] uppercase text-zinc-500 dark:text-cyan-400/80">
+                        {cell.weekday}
+                      </span>
+                      <span
+                        className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-semibold ${
+                          isToday
+                            ? "bg-zinc-900 text-white shadow-sm dark:bg-[#5BB5C0] dark:text-[#041013]"
+                            : "text-zinc-700 dark:text-zinc-300"
                         }`}
                       >
-                        {ms.title}
-                      </button>
-                    ))}
+                        {cell.dayNum}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {dayEvents.map((ms) => (
+                        <button
+                          key={ms.id}
+                          type="button"
+                          onClick={() => {
+                            playClick();
+                            setSelectedId(ms.id);
+                          }}
+                          className={`w-full rounded-lg border p-2 text-left text-[11px] font-medium transition-colors cursor-pointer ${
+                            ms.status === "completed"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 line-through dark:border-[#164952] dark:bg-[#0B2D33] dark:text-[#7EC6D0]"
+                              : ms.status === "cancelled"
+                              ? "border-rose-200 bg-rose-50 text-rose-600 line-through dark:border-[#1B2C31] dark:bg-[#131E22] dark:text-zinc-400"
+                              : "border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-teal-500/40 dark:bg-teal-600/25 dark:text-cyan-100 dark:hover:bg-teal-600/40"
+                          }`}
+                        >
+                          {ms.title}
+                        </button>
+                      ))}
+                      {dayEvents.length === 0 && (
+                        <p className="pt-4 text-center text-[10px] text-zinc-400 dark:text-zinc-600">
+                          —
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+                );
+              })}
+            </div>
+          )}
 
-      {/* Week View */}
-      {view === "week" && (
-        <div className="grid gap-2 sm:grid-cols-7">
-          {weekCells.map((cell) => {
-            const dayEvents = eventsByDate.get(cell.dateStr) ?? [];
-            const isToday = cell.dateStr === todayStr;
-            return (
-              <div
-                key={cell.dateStr}
-                className={`min-h-[180px] rounded-xl border p-2.5 space-y-2 ${
-                  isToday
-                    ? "border-sky-300 bg-sky-50/40 dark:border-cyan-400/60 dark:bg-teal-950/30"
-                    : "border-zinc-200 bg-white dark:border-[#162226] dark:bg-[#070B0C]"
-                }`}
-              >
-                <div className="flex items-center justify-between border-b border-zinc-200 dark:border-[#162226] pb-1.5">
-                  <span className="font-mono text-[10px] uppercase text-zinc-500 dark:text-cyan-400/80">
-                    {cell.weekday}
-                  </span>
-                  <span
-                    className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-semibold ${
-                      isToday
-                        ? "bg-gradient-to-br from-cyan-400 to-indigo-400 text-white shadow-sm dark:bg-none dark:bg-white dark:text-black"
-                        : "text-zinc-700 dark:text-zinc-300"
-                    }`}
-                  >
-                    {cell.dayNum}
-                  </span>
-                </div>
-                <div className="space-y-1.5">
-                  {dayEvents.map((ms) => (
+          {/* Agenda View */}
+          {view === "agenda" && (
+            <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white dark:divide-[#162226] dark:border-[#162226] dark:bg-[#070B0C]">
+              {agendaMilestones.length === 0 ? (
+                <p className="p-8 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                  No milestones scheduled yet.
+                </p>
+              ) : (
+                agendaMilestones.map((ms) => {
+                  const hack = hackathons.find((h) => h.id === ms.hackathonId);
+                  const days = getDaysRemainingIST({
+                    isAllDay: ms.isAllDay,
+                    dateOnly: ms.dateOnly,
+                    dueAt: ms.dueAt,
+                    nowMs,
+                  });
+                  return (
                     <button
                       key={ms.id}
-                      onClick={() => setSelected(ms)}
-                      className="w-full rounded-lg border border-sky-200 bg-gradient-to-r from-cyan-50 to-indigo-50 p-2 text-left text-[11px] font-medium text-sky-800 hover:from-cyan-100 hover:to-indigo-100 dark:bg-none dark:border-teal-500/40 dark:bg-teal-600/25 dark:text-cyan-100 dark:hover:bg-teal-600/40 cursor-pointer"
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setSelectedId(ms.id);
+                      }}
+                      className="flex w-full items-center justify-between gap-4 p-4 text-left transition-colors cursor-pointer hover:bg-zinc-50 dark:hover:bg-teal-950/35"
                     >
-                      {ms.title}
+                      <div className="min-w-0 space-y-1">
+                        <p
+                          className={`text-xs font-medium ${
+                            ms.status === "completed"
+                              ? "line-through text-zinc-400 dark:text-zinc-500"
+                              : ms.status === "cancelled"
+                              ? "line-through text-zinc-400 dark:text-zinc-500"
+                              : "text-zinc-900 dark:text-zinc-100"
+                          }`}
+                        >
+                          {ms.title}
+                        </p>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          {hack?.name ?? "Team Deadline"} ·{" "}
+                          <span className="font-mono">
+                            {ms.isAllDay
+                              ? formatDateOnly(ms.dateOnly)
+                              : `${formatISTDateTime(ms.dueAt)} IST`}
+                          </span>
+                        </p>
+                      </div>
+                      <Badge
+                        tone={
+                          ms.status === "completed"
+                            ? "emerald"
+                            : ms.status === "cancelled"
+                            ? "neutral"
+                            : "sky"
+                        }
+                      >
+                        {ms.status === "pending"
+                          ? formatCountdownLabel(days)
+                          : ms.status}
+                      </Badge>
                     </button>
-                  ))}
-                  {dayEvents.length === 0 && (
-                    <p className="pt-4 text-center text-[10px] text-zinc-400 dark:text-zinc-600">—</p>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Agenda View */}
-      {view === "agenda" && (
-        <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white dark:divide-[#162226] dark:border-[#162226] dark:bg-[#070B0C]">
-          {agendaMilestones.map((ms) => {
-            const hack = hackathons.find((h) => h.id === ms.hackathonId);
-            const days = getDaysRemainingIST({
-              isAllDay: ms.isAllDay,
-              dateOnly: ms.dateOnly,
-              dueAt: ms.dueAt,
-              nowMs,
-            });
-            return (
-              <button
-                key={ms.id}
-                onClick={() => setSelected(ms)}
-                className="flex w-full items-center justify-between gap-4 p-4 text-left transition-colors cursor-pointer hover:bg-sky-50/50 dark:hover:bg-teal-950/40"
-              >
-                <div className="min-w-0 space-y-1">
-                  <p
-                    className={`text-xs font-medium ${
-                      ms.status === "completed"
-                        ? "line-through text-zinc-400 dark:text-zinc-500"
-                        : "text-zinc-900 dark:text-zinc-100"
-                    }`}
-                  >
-                    {ms.title}
-                  </p>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    {hack?.name ?? "Team Deadline"} ·{" "}
-                    <span className="font-mono">
-                      {ms.isAllDay
-                        ? formatDateOnly(ms.dateOnly)
-                        : `${formatISTDateTime(ms.dueAt)} IST`}
-                    </span>
-                  </p>
-                </div>
-                <Badge
-                  tone={
-                    ms.status === "completed"
-                      ? "emerald"
-                      : ms.status === "cancelled"
-                      ? "neutral"
-                      : "sky"
-                  }
-                >
-                  {ms.status === "pending"
-                    ? formatCountdownLabel(days)
-                    : ms.status}
-                </Badge>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                  );
+                })
+              )}
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
 
       {/* Milestone Quick-View Modal */}
       <Modal
         open={Boolean(selected)}
-        onClose={() => setSelected(null)}
+        onClose={() => setSelectedId(null)}
         title={selected?.title ?? "Milestone"}
         subtitle={selectedHackathon?.name ?? "Hackathon Milestone"}
       >
@@ -541,7 +607,7 @@ export function SharedCalendar() {
                     )
                   : selected.status}
               </Badge>
-              <span className="font-mono text-xs text-zinc-500">
+              <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
                 {selected.isAllDay
                   ? formatDateOnly(selected.dateOnly)
                   : `${formatISTDateTime(selected.dueAt)} IST`}
@@ -549,41 +615,49 @@ export function SharedCalendar() {
             </div>
 
             {selected.description && (
-              <p className="text-xs leading-relaxed text-zinc-600">
+              <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
                 {selected.description}
               </p>
             )}
 
             {selectedOwner && (
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Assigned to{" "}
-                <span className="font-medium text-zinc-900">
+                <span className="font-medium text-zinc-900 dark:text-zinc-100">
                   {selectedOwner.displayName}
                 </span>
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-200">
-              {selected.status === "pending" ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-200 dark:border-[#162226]">
+              <div className="flex items-center gap-2">
+                <TactileStampButton
+                  stamped={selected.status === "completed"}
+                  label="Mark Completed"
+                  stampedLabel="Completed"
+                  onStamp={() => {
+                    const nextStatus =
+                      selected.status === "completed" ? "pending" : "completed";
+                    updateMilestoneStatus(selected.id, nextStatus);
+                  }}
+                />
                 <Button
                   size="sm"
-                  variant="secondary"
+                  variant="danger"
                   onClick={() => {
-                    updateMilestoneStatus(selected.id, "completed");
-                    setSelected(null);
+                    playClick();
+                    deleteMilestone(selected.id);
+                    setSelectedId(null);
                   }}
+                  aria-label="Delete milestone"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                  Mark Completed
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
                 </Button>
-              ) : (
-                <span className="text-xs text-zinc-500">
-                  Status: {selected.status}
-                </span>
-              )}
+              </div>
               {selectedHackathon && (
                 <Link href={`/hackathons/${selectedHackathon.id}`}>
-                  <Button size="sm" variant="primary">
+                  <Button size="sm" variant="primary" onClick={() => playClick()}>
                     View Hackathon
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </Button>
@@ -593,6 +667,6 @@ export function SharedCalendar() {
           </div>
         )}
       </Modal>
-    </div>
+    </HudFrame>
   );
 }

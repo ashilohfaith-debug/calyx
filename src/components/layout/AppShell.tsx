@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Bell,
   BookOpen,
@@ -14,15 +14,21 @@ import {
   Menu,
   Moon,
   Plus,
+  Search,
   Settings,
   Sun,
   Trophy,
   Users,
   Video,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { CalyxLogo } from "@/components/ui/CalyxLogo";
+import { CommandPalette } from "@/components/ui/CommandPalette";
+import { LiveClockIST } from "@/components/ui/LiveClockIST";
 import { CreateTeamModal } from "@/components/modals/CreateTeamModal";
+import { isSfxEnabled, playClick, setSfxEnabled } from "@/lib/sound/sfx";
 import { useCalyx } from "@/lib/store/calyx-store";
 import { cn } from "@/lib/utils";
 
@@ -67,6 +73,35 @@ export function AppShell({
   } = useCalyx();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [createTeamOpen, setCreateTeamOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [sfxOn, setSfxOn] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSfxOn(isSfxEnabled());
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const toggleSfx = () => {
+    const next = !sfxOn;
+    setSfxOn(next);
+    setSfxEnabled(next);
+    if (next) {
+      playClick();
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (authReady && !activeUsername) {
@@ -88,13 +123,11 @@ export function AppShell({
         <div className="flex h-14 items-center justify-between px-4 border-b border-zinc-200 dark:border-[#142024]">
           <Link href="/dashboard" className="flex items-center gap-2.5 group">
             <CalyxLogo />
-            <span className="font-display text-xl font-bold tracking-tight text-sky-500 dark:text-[#5BB5C0] leading-none lowercase">
+            <span className="font-display text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 leading-none lowercase group-hover:text-sky-600 dark:group-hover:text-[#5BB5C0] transition-colors">
               calyx
             </span>
           </Link>
-          <span className="rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-[#162C31] dark:bg-[#0A1417] dark:text-[#6EB7C2]">
-            IST
-          </span>
+          <LiveClockIST />
         </div>
 
         <nav className="flex-1 space-y-6 px-3 py-4 overflow-y-auto">
@@ -261,7 +294,19 @@ export function AppShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Open Command Palette"
+              className="hidden sm:inline-flex items-center gap-2 h-8 rounded-lg border border-zinc-200 bg-zinc-50/90 px-2.5 text-[11px] text-zinc-500 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#182A30] dark:bg-[#0A1013] dark:text-zinc-400 dark:hover:border-[#294952] dark:hover:text-zinc-200 transition-colors cursor-pointer"
+            >
+              <Search className="h-3 w-3 text-[#5BB5C0]" />
+              <span>Quick jump...</span>
+              <kbd className="rounded border border-zinc-200 bg-white px-1 py-0.2 font-mono text-[9px] text-zinc-400 dark:border-[#1E3137] dark:bg-[#0E181C]">
+                Ctrl K
+              </kbd>
+            </button>
             <span
               title={
                 syncError
@@ -306,16 +351,51 @@ export function AppShell({
             {actions}
             <button
               type="button"
+              onClick={toggleSfx}
+              aria-label={sfxOn ? "Mute UI sound effects" : "Unmute UI sound effects"}
+              title={sfxOn ? "Mute UI sounds" : "Enable UI sounds"}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 dark:border-[#18262B] dark:bg-[#0A0E10] dark:text-zinc-400 dark:hover:text-cyan-300 dark:hover:border-cyan-500/40 transition-colors cursor-pointer overflow-hidden"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={sfxOn ? "sfx-on" : "sfx-off"}
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.6, opacity: 0 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="inline-flex"
+                >
+                  {sfxOn ? (
+                    <Volume2 className="h-3.5 w-3.5 text-sky-600 dark:text-[#5BB5C0]" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  )}
+                </motion.span>
+              </AnimatePresence>
+            </button>
+            <button
+              type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
               title={theme === "dark" ? "Switch to Light Theme" : "Switch to Dark Theme"}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 dark:border-[#18262B] dark:bg-[#0A0E10] dark:text-cyan-400 dark:hover:text-cyan-300 dark:hover:border-cyan-500/40 transition-colors cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 dark:border-[#18262B] dark:bg-[#0A0E10] dark:text-cyan-400 dark:hover:text-cyan-300 dark:hover:border-cyan-500/40 transition-colors cursor-pointer overflow-hidden"
             >
-              {theme === "dark" ? (
-                <Sun className="h-3.5 w-3.5" />
-              ) : (
-                <Moon className="h-3.5 w-3.5" />
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={theme}
+                  initial={{ rotate: -65, scale: 0.5, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: 65, scale: 0.5, opacity: 0 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="inline-flex"
+                >
+                  {theme === "dark" ? (
+                    <Sun className="h-3.5 w-3.5" />
+                  ) : (
+                    <Moon className="h-3.5 w-3.5" />
+                  )}
+                </motion.span>
+              </AnimatePresence>
             </button>
             <Link
               href="/notifications"
@@ -332,16 +412,16 @@ export function AppShell({
 
         {/* Mobile Secondary Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-b border-zinc-200 bg-white px-4 py-3 space-y-1">
+          <div className="lg:hidden border-b border-zinc-200 bg-white dark:border-[#142024] dark:bg-[#070A0B] px-4 py-3 space-y-1">
             <button
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
                 setCreateTeamOpen(true);
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#0D1619] dark:hover:text-zinc-100"
             >
-              <Plus className="h-3.5 w-3.5 text-zinc-400" />
+              <Plus className="h-3.5 w-3.5 text-[#5BB5C0]" />
               <span>Create Team & Deadline</span>
             </button>
             {[...PRIMARY_NAV, ...SECONDARY_NAV].map((item) => {
@@ -355,8 +435,8 @@ export function AppShell({
                   className={cn(
                     "flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium",
                     active
-                      ? "bg-black text-white"
-                      : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
+                      ? "bg-black text-white dark:bg-[#134E5E]"
+                      : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-[#0D1619] dark:hover:text-zinc-100"
                   )}
                 >
                   <span className="flex items-center gap-2.5">
@@ -389,9 +469,9 @@ export function AppShell({
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-zinc-200 bg-white/95 backdrop-blur-md px-2 py-1.5"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-zinc-200 bg-white/95 dark:border-[#142024] dark:bg-[#050708]/95 backdrop-blur-md px-1.5 py-1.5 overflow-x-auto"
       >
-        {PRIMARY_NAV.map((item) => {
+        {PRIMARY_NAV.slice(0, 5).map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
           return (
@@ -399,19 +479,25 @@ export function AppShell({
               key={item.href}
               href={item.href}
               className={cn(
-                "relative flex flex-col items-center gap-1 rounded-lg px-3 py-1.5 text-[10px] font-medium transition-colors",
-                active ? "bg-black text-white" : "text-zinc-500 hover:text-zinc-900"
+                "relative flex flex-col items-center gap-1 rounded-lg px-2.5 py-1.5 text-[10px] font-medium transition-colors",
+                active
+                  ? "bg-black text-white dark:bg-[#134E5E] dark:text-white"
+                  : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
               )}
             >
               <Icon className="h-4 w-4" />
               <span>{item.label}</span>
-              {item.href === "/notifications" && unreadCount > 0 && (
-                <span className="absolute top-1 right-2 h-1.5 w-1.5 rounded-full bg-sky-500" />
-              )}
             </Link>
           );
         })}
       </nav>
+
+      {/* Command Palette (Ctrl+K / Cmd+K) */}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onOpenCreateTeam={() => setCreateTeamOpen(true)}
+      />
 
       {/* Create Team & Deadline Modal */}
       <CreateTeamModal

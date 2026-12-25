@@ -1,25 +1,35 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   BookOpen,
+  Check,
+  Copy,
   ExternalLink,
   Pencil,
   Pin,
   Plus,
   Search,
   Trash2,
+  User,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
-import { StaggerGrid, StaggerItem } from "@/components/motion/ScrollReveal";
-import { SpotlightCard } from "@/components/motion/SpotlightCard";
+import { AnimatedTabs } from "@/components/motion/AnimatedTabs";
+import { HudFrame } from "@/components/motion/HudFrame";
+import { StaggerGrid } from "@/components/motion/ScrollReveal";
+import { TiltCard } from "@/components/motion/TiltCard";
 import { formatDateOnly, getTodayISTDateOnly } from "@/lib/dates/ist";
+import { playClick } from "@/lib/sound/sfx";
 import { useCalyx } from "@/lib/store/calyx-store";
+import { cn } from "@/lib/utils";
 import type { ResearchEntry } from "@/types/calyx";
+
+type ResearchViewTab = "all" | "pinned";
 
 const INPUT_CLASS =
   "w-full rounded-xl border border-zinc-200 bg-zinc-50/80 px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5BB5C0] focus:bg-white focus:outline-none dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-100 dark:placeholder:text-zinc-500";
@@ -35,6 +45,11 @@ export default function ResearchPage() {
   } = useCalyx();
 
   const [query, setQuery] = useState("");
+  const [viewTab, setViewTab] = useState<ResearchViewTab>("all");
+  const [authorFilter, setAuthorFilter] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ResearchEntry | null>(null);
 
@@ -45,18 +60,72 @@ export default function ResearchPage() {
   const [sourceUrl, setSourceUrl] = useState("");
   const [tagsInput, setTagsInput] = useState("");
 
-  const filtered = research.filter((r) => {
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const pinnedCount = useMemo(
+    () => research.filter((r) => r.pinned).length,
+    [research]
+  );
+
+  const authors = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of research) {
+      const normalized = entry.author.trim();
+      if (!normalized) continue;
+      counts.set(normalized, (counts.get(normalized) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([name, count]) => ({ name, count }));
+  }, [research]);
+
+  const effectiveAuthorFilter = useMemo(() => {
+    if (!authorFilter) return null;
+    return authors.some((a) => a.name === authorFilter) ? authorFilter : null;
+  }, [authorFilter, authors]);
+
+  const viewTabs = useMemo(
+    () => [
+      { value: "all" as const, label: "All", count: research.length },
+      { value: "pinned" as const, label: "Pinned", count: pinnedCount },
+    ],
+    [research.length, pinnedCount]
+  );
+
+  const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      r.title.toLowerCase().includes(q) ||
-      r.summary.toLowerCase().includes(q) ||
-      r.author.toLowerCase().includes(q) ||
-      r.tags.some((t) => t.toLowerCase().includes(q))
-    );
-  });
+    return research
+      .filter((r) => {
+        if (viewTab === "pinned" && !r.pinned) return false;
+        if (
+          effectiveAuthorFilter &&
+          r.author.trim() !== effectiveAuthorFilter
+        ) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          r.title.toLowerCase().includes(q) ||
+          r.summary.toLowerCase().includes(q) ||
+          r.author.toLowerCase().includes(q) ||
+          r.tags.some((t) => t.toLowerCase().includes(q))
+        );
+      })
+      .sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  }, [research, query, viewTab, effectiveAuthorFilter]);
+
+  const hasActiveFilters = Boolean(
+    query.trim() || viewTab === "pinned" || effectiveAuthorFilter
+  );
 
   const openCreate = () => {
+    playClick();
     setEditing(null);
     setTitle("");
     setAuthor(currentMember?.displayName ?? "");
@@ -68,6 +137,7 @@ export default function ResearchPage() {
   };
 
   const openEdit = (r: ResearchEntry) => {
+    playClick();
     setEditing(r);
     setTitle(r.title);
     setAuthor(r.author);
@@ -76,6 +146,26 @@ export default function ResearchPage() {
     setSourceUrl(r.sourceUrl ?? "");
     setTagsInput(r.tags.join(", "));
     setModalOpen(true);
+  };
+
+  const handleTogglePin = (entry: ResearchEntry) => {
+    playClick();
+    updateResearch(entry.id, { pinned: !entry.pinned });
+  };
+
+  const handleCopySummary = (entry: ResearchEntry) => {
+    playClick();
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(entry.summary).catch(() => {});
+    }
+    setCopiedId(entry.id);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedId((prev) => (prev === entry.id ? null : prev));
+      copyTimerRef.current = null;
+    }, 1800);
   };
 
   const handleSave = (e: React.FormEvent) => {
@@ -105,7 +195,15 @@ export default function ResearchPage() {
         pinned: false,
       });
     }
+    playClick();
     setModalOpen(false);
+  };
+
+  const resetFilters = () => {
+    playClick();
+    setQuery("");
+    setViewTab("all");
+    setAuthorFilter(null);
   };
 
   return (
@@ -120,110 +218,293 @@ export default function ResearchPage() {
       }
     >
       <div className="space-y-4 max-w-4xl">
-        <div className="relative max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search research, author, or tag..."
-            className={`${INPUT_CLASS} pl-9`}
-          />
-        </div>
+        <HudFrame label="R&D ARCHIVE" className="p-4 pt-5 space-y-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search research, author, or tag..."
+                className={`${INPUT_CLASS} pl-9`}
+              />
+            </div>
+
+            <AnimatedTabs
+              items={viewTabs}
+              value={viewTab}
+              onChange={(next) => {
+                playClick();
+                setViewTab(next);
+              }}
+              layoutId="research-view-tab"
+            />
+          </div>
+
+          {authors.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-zinc-200/80 pt-3 dark:border-[#182B31]">
+              <span className="mr-1 inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                <User className="h-3 w-3" />
+                Authors
+              </span>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  playClick();
+                  setAuthorFilter(null);
+                }}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                  effectiveAuthorFilter === null
+                    ? "border-zinc-900 bg-zinc-900 text-white dark:border-[#5BB5C0]/60 dark:bg-[#134E5E] dark:text-[#E6F7F9]"
+                    : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#1B2C31] dark:bg-[#0D1417] dark:text-zinc-400 dark:hover:border-[#2C4E58] dark:hover:text-zinc-200"
+                )}
+              >
+                All
+              </motion.button>
+              {authors.map((a) => {
+                const active = effectiveAuthorFilter === a.name;
+                return (
+                  <motion.button
+                    key={a.name}
+                    type="button"
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => {
+                      playClick();
+                      setAuthorFilter(active ? null : a.name);
+                    }}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                      active
+                        ? "border-zinc-900 bg-zinc-900 text-white dark:border-[#5BB5C0]/60 dark:bg-[#134E5E] dark:text-[#E6F7F9]"
+                        : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#1B2C31] dark:bg-[#0D1417] dark:text-zinc-400 dark:hover:border-[#2C4E58] dark:hover:text-zinc-200"
+                    )}
+                  >
+                    <span>{a.name}</span>
+                    <span
+                      className={cn(
+                        "font-mono text-[10px]",
+                        active
+                          ? "opacity-80"
+                          : "text-zinc-400 dark:text-zinc-500"
+                      )}
+                    >
+                      {a.count}
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          )}
+        </HudFrame>
 
         {filtered.length === 0 ? (
           <EmptyState
             icon={BookOpen}
-            title="No research logged yet"
-            description="Add a summary here or run `npm run calyx -- research add ...` from any AI agent."
+            title={
+              research.length === 0
+                ? "No research logged yet"
+                : "No matching research entries"
+            }
+            description={
+              research.length === 0
+                ? "Add a summary here or run `npm run calyx -- research add ...` from any AI agent."
+                : "Try adjusting your search query, pin view, or author filter."
+            }
             action={
-              <Button variant="primary" size="sm" onClick={openCreate}>
-                <Plus className="h-3.5 w-3.5" />
-                Log Research
-              </Button>
+              hasActiveFilters && research.length > 0 ? (
+                <Button variant="secondary" size="sm" onClick={resetFilters}>
+                  Clear Filters
+                </Button>
+              ) : (
+                <Button variant="primary" size="sm" onClick={openCreate}>
+                  <Plus className="h-3.5 w-3.5" />
+                  Log Research
+                </Button>
+              )
             }
           />
         ) : (
           <StaggerGrid className="space-y-3">
-            {filtered.map((entry) => (
-              <StaggerItem key={entry.id}>
-                <SpotlightCard className="p-5 space-y-2.5">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {entry.pinned && (
-                        <Pin className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+            <AnimatePresence mode="popLayout">
+              {filtered.map((entry) => {
+                const isCopied = copiedId === entry.id;
+                return (
+                  <motion.div
+                    key={entry.id}
+                    layout
+                    initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                    transition={{
+                      layout: { type: "spring", stiffness: 360, damping: 30 },
+                      duration: 0.28,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    <TiltCard
+                      maxTilt={3.5}
+                      className={cn(
+                        "p-5 space-y-2.5",
+                        entry.pinned &&
+                          "border-amber-400/50 dark:border-amber-500/35"
                       )}
-                      <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                        {entry.title}
-                      </h2>
-                    </div>
-                    <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                      {formatDateOnly(entry.dateOnly)} · by {entry.author}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1 shrink-0">
-                    {entry.sourceUrl && (
-                      <a
-                        href={entry.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <Button size="sm" variant="secondary">
-                          Source
-                          <ExternalLink className="h-3 w-3" />
-                        </Button>
-                      </a>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() =>
-                        updateResearch(entry.id, { pinned: !entry.pinned })
-                      }
-                      aria-label={entry.pinned ? "Unpin" : "Pin"}
                     >
-                      <Pin
-                        className={`h-3.5 w-3.5 ${
-                          entry.pinned ? "text-amber-500" : ""
-                        }`}
-                      />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => openEdit(entry)}
-                      aria-label="Edit research"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => deleteResearch(entry.id)}
-                      aria-label="Delete research"
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-rose-400" />
-                    </Button>
-                  </div>
-                </div>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <AnimatePresence initial={false}>
+                              {entry.pinned && (
+                                <motion.span
+                                  key="pin-indicator"
+                                  initial={{ scale: 0.4, rotate: -45, opacity: 0 }}
+                                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                                  exit={{ scale: 0.4, rotate: 25, opacity: 0 }}
+                                  transition={{
+                                    type: "spring",
+                                    stiffness: 460,
+                                    damping: 20,
+                                  }}
+                                  className="inline-flex items-center"
+                                >
+                                  <Pin className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                                </motion.span>
+                              )}
+                            </AnimatePresence>
+                            <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                              {entry.title}
+                            </h2>
+                          </div>
+                          <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                            {formatDateOnly(entry.dateOnly)} · by {entry.author}
+                          </p>
+                        </div>
 
-                <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
-                  {entry.summary}
-                </p>
+                        <div className="flex flex-wrap items-center gap-1 shrink-0">
+                          <motion.button
+                            type="button"
+                            whileTap={{ scale: 0.94 }}
+                            onClick={() => handleCopySummary(entry)}
+                            aria-label="Copy summary"
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer",
+                              isCopied
+                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-emerald-400/40 dark:text-emerald-300"
+                                : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-300 dark:hover:border-[#2C4E58] dark:hover:text-zinc-100"
+                            )}
+                          >
+                            <AnimatePresence mode="wait" initial={false}>
+                              {isCopied ? (
+                                <motion.span
+                                  key="copied"
+                                  initial={{ opacity: 0, scale: 0.7 }}
+                                  animate={{ opacity: 1, scale: 1 }}
+                                  exit={{ opacity: 0, scale: 0.7 }}
+                                  transition={{
+                                    type: "spring",
+                                    stiffness: 500,
+                                    damping: 22,
+                                  }}
+                                  className="inline-flex items-center gap-1"
+                                >
+                                  <Check className="h-3 w-3" />
+                                  Copied
+                                </motion.span>
+                              ) : (
+                                <motion.span
+                                  key="copy"
+                                  initial={{ opacity: 0, scale: 0.7 }}
+                                  animate={{ opacity: 1, scale: 1 }}
+                                  exit={{ opacity: 0, scale: 0.7 }}
+                                  transition={{ duration: 0.14 }}
+                                  className="inline-flex items-center gap-1"
+                                >
+                                  <Copy className="h-3 w-3" />
+                                  Copy
+                                </motion.span>
+                              )}
+                            </AnimatePresence>
+                          </motion.button>
+                          {entry.sourceUrl && (
+                            <a
+                              href={entry.sourceUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={() => playClick()}
+                            >
+                              <Button size="sm" variant="secondary">
+                                Source
+                                <ExternalLink className="h-3 w-3" />
+                              </Button>
+                            </a>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleTogglePin(entry)}
+                            aria-label={entry.pinned ? "Unpin" : "Pin"}
+                          >
+                            <motion.span
+                              animate={{
+                                rotate: entry.pinned ? -32 : 0,
+                                scale: entry.pinned ? 1.12 : 1,
+                              }}
+                              transition={{
+                                type: "spring",
+                                stiffness: 460,
+                                damping: 20,
+                              }}
+                              className="inline-flex items-center"
+                            >
+                              <Pin
+                                className={cn(
+                                  "h-3.5 w-3.5 transition-colors",
+                                  entry.pinned && "text-amber-500"
+                                )}
+                              />
+                            </motion.span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => openEdit(entry)}
+                            aria-label="Edit research"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              playClick();
+                              deleteResearch(entry.id);
+                            }}
+                            aria-label="Delete research"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+                          </Button>
+                        </div>
+                      </div>
 
-                {entry.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {entry.tags.map((tag) => (
-                      <Badge key={tag} tone="neutral">
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-                </SpotlightCard>
-              </StaggerItem>
-            ))}
+                      <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                        {entry.summary}
+                      </p>
+
+                      {entry.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {entry.tags.map((tag) => (
+                            <Badge key={tag} tone="neutral">
+                              {tag}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </TiltCard>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
           </StaggerGrid>
         )}
       </div>

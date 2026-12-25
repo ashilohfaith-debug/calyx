@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   BookOpen,
   CalendarClock,
-  CheckCircle2,
   Clock,
   Plus,
   Trophy,
@@ -22,16 +21,19 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { NumberTicker } from "@/components/ui/NumberTicker";
+import { AmbientMesh } from "@/components/motion/AmbientMesh";
 import { BlurText } from "@/components/motion/BlurText";
 import { BorderBeam } from "@/components/motion/BorderBeam";
 import { DotPattern } from "@/components/motion/DotPattern";
+import { HudFrame } from "@/components/motion/HudFrame";
 import { Magnetic } from "@/components/motion/Magnetic";
 import {
   ScrollReveal,
   StaggerGrid,
   StaggerItem,
 } from "@/components/motion/ScrollReveal";
-import { SpotlightCard } from "@/components/motion/SpotlightCard";
+import { TactileStampButton } from "@/components/motion/TactileStamp";
+import { TiltCard } from "@/components/motion/TiltCard";
 import {
   formatCountdownLabel,
   formatDateOnly,
@@ -95,90 +97,91 @@ export default function DashboardPage() {
     >
       <div className="space-y-6">
         {/* Hero Command Banner */}
-        <div className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-6 dark:border-[#1A2D33] dark:bg-[#090E10]">
-          <DotPattern className="text-zinc-300/60 dark:text-[#1D353C]/50" />
-          <BorderBeam duration={11} colorFrom="#5BB5C0" colorTo="#0EA5E9" />
+        <HudFrame label="MISSION CONTROL">
+          <div className="relative overflow-hidden rounded-2xl p-6">
+            <DotPattern className="text-zinc-300/60 dark:text-[#1D353C]/50" />
+            <AmbientMesh className="opacity-55 dark:opacity-70" />
+            <BorderBeam duration={11} colorFrom="#5BB5C0" colorTo="#0EA5E9" />
 
-          <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50/90 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-sky-600 dark:border-[#1E333A] dark:bg-[#0D1619] dark:text-[#5BB5C0]">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                {nextDeadline
-                  ? `Next up · ${formatCountdownLabel(nextDeadline.daysRemaining)}`
-                  : "All clear · Ready to build"}
+            <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50/90 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-sky-600 dark:border-[#1E333A] dark:bg-[#0D1619] dark:text-[#5BB5C0]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  {nextDeadline
+                    ? `Next up · ${formatCountdownLabel(nextDeadline.daysRemaining)}`
+                    : "All clear · Ready to build"}
+                </div>
+                <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                  <BlurText
+                    text={
+                      nextDeadline
+                        ? nextDeadline.title
+                        : `Welcome back, ${currentMember?.displayName ?? "Builder"}`
+                    }
+                  />
+                </h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  {nextDeadline ? (
+                    <>
+                      {nextHackathon?.name ?? "Scheduled Milestone"} ·{" "}
+                      <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                        {nextDeadline.isAllDay
+                          ? formatDateOnly(nextDeadline.dateOnly)
+                          : `${formatISTDateTime(nextDeadline.dueAt)} IST`}
+                      </span>
+                    </>
+                  ) : (
+                    "Track hackathons, deadlines, team meetings, and R&D research in real time."
+                  )}
+                </p>
               </div>
-              <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                <BlurText
-                  text={
-                    nextDeadline
-                      ? nextDeadline.title
-                      : `Welcome back, ${currentMember?.displayName ?? "Builder"}`
-                  }
-                />
-              </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {nextDeadline ? (
                   <>
-                    {nextHackathon?.name ?? "Scheduled Milestone"} ·{" "}
-                    <span className="font-mono text-zinc-700 dark:text-zinc-300">
-                      {nextDeadline.isAllDay
-                        ? formatDateOnly(nextDeadline.dateOnly)
-                        : `${formatISTDateTime(nextDeadline.dueAt)} IST`}
-                    </span>
+                    <TactileStampButton
+                      stamped={nextDeadline.status === "completed"}
+                      label="Mark Done"
+                      stampedLabel="Done"
+                      onStamp={() =>
+                        updateMilestoneStatus(nextDeadline.id, "completed")
+                      }
+                    />
+                    {nextHackathon && (
+                      <Link href={`/hackathons/${nextHackathon.id}`}>
+                        <Button size="sm" variant="primary">
+                          Open Hackathon
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Button>
+                      </Link>
+                    )}
                   </>
                 ) : (
-                  "Track hackathons, deadlines, team meetings, and R&D research in real time."
-                )}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {nextDeadline ? (
-                <>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() =>
-                      updateMilestoneStatus(nextDeadline.id, "completed")
-                    }
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                    Mark Done
-                  </Button>
-                  {nextHackathon && (
-                    <Link href={`/hackathons/${nextHackathon.id}`}>
-                      <Button size="sm" variant="primary">
-                        Open Hackathon
-                        <ArrowUpRight className="h-3.5 w-3.5" />
+                  <>
+                    <Link href="/meetings">
+                      <Button size="sm" variant="secondary">
+                        <Video className="h-3.5 w-3.5 text-[#5BB5C0]" />
+                        Schedule Meet
                       </Button>
                     </Link>
-                  )}
-                </>
-              ) : (
-                <>
-                  <Link href="/meetings">
-                    <Button size="sm" variant="secondary">
-                      <Video className="h-3.5 w-3.5 text-[#5BB5C0]" />
-                      Schedule Meet
-                    </Button>
-                  </Link>
-                  <Link href="/research">
-                    <Button size="sm" variant="secondary">
-                      <BookOpen className="h-3.5 w-3.5 text-[#5BB5C0]" />
-                      Log Research
-                    </Button>
-                  </Link>
-                </>
-              )}
+                    <Link href="/research">
+                      <Button size="sm" variant="secondary">
+                        <BookOpen className="h-3.5 w-3.5 text-[#5BB5C0]" />
+                        Log Research
+                      </Button>
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        </HudFrame>
 
-        {/* Spotlight KPI Bento Strip */}
+        {/* 3D Tilt KPI Bento Strip */}
         <StaggerGrid className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StaggerItem>
             <Link href="/hackathons" className="block h-full">
-              <SpotlightCard className="p-4 h-full">
+              <TiltCard className="p-4">
                 <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                   Active Hackathons
                 </p>
@@ -189,13 +192,13 @@ export default function DashboardPage() {
                   />
                   <Trophy className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
                 </div>
-              </SpotlightCard>
+              </TiltCard>
             </Link>
           </StaggerItem>
 
           <StaggerItem>
             <Link href="/calendar" className="block h-full">
-              <SpotlightCard className="p-4 h-full">
+              <TiltCard className="p-4">
                 <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                   Upcoming Deadlines
                 </p>
@@ -206,13 +209,13 @@ export default function DashboardPage() {
                   />
                   <CalendarClock className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
                 </div>
-              </SpotlightCard>
+              </TiltCard>
             </Link>
           </StaggerItem>
 
           <StaggerItem>
             <Link href="/tasks" className="block h-full">
-              <SpotlightCard className="p-4 h-full">
+              <TiltCard className="p-4">
                 <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                   Open Tasks
                 </p>
@@ -223,13 +226,13 @@ export default function DashboardPage() {
                   />
                   <Clock className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
                 </div>
-              </SpotlightCard>
+              </TiltCard>
             </Link>
           </StaggerItem>
 
           <StaggerItem>
             <Link href="/research" className="block h-full">
-              <SpotlightCard className="p-4 h-full">
+              <TiltCard className="p-4">
                 <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                   Research & Meets
                 </p>
@@ -240,7 +243,7 @@ export default function DashboardPage() {
                   />
                   <BookOpen className="h-4 w-4 text-sky-600 dark:text-[#5BB5C0]" />
                 </div>
-              </SpotlightCard>
+              </TiltCard>
             </Link>
           </StaggerItem>
         </StaggerGrid>
@@ -372,29 +375,31 @@ export default function DashboardPage() {
                 {activeHackathons.map((hack) => (
                   <StaggerItem key={hack.id}>
                     <Link href={`/hackathons/${hack.id}`} className="block h-full">
-                      <SpotlightCard className="p-4 h-full flex flex-col justify-between gap-4">
-                        <div>
-                          <div className="flex items-start justify-between gap-2">
-                            <h4 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                              {hack.name}
-                            </h4>
-                            <span className="rounded border border-zinc-200 dark:border-[#1E333A] px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-500 dark:text-zinc-400">
-                              {hack.mode}
-                            </span>
+                      <TiltCard className="p-4">
+                        <div className="flex h-full flex-col justify-between gap-4">
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <h4 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                                {hack.name}
+                              </h4>
+                              <span className="rounded border border-zinc-200 dark:border-[#1E333A] px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-500 dark:text-zinc-400">
+                                {hack.mode}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                              {hack.organizer} · {formatDateOnly(hack.eventStartAt)}
+                            </p>
                           </div>
-                          <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                            {hack.organizer} · {formatDateOnly(hack.eventStartAt)}
-                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            <Badge tone={getLifecycleTone(hack.lifecycleStatus)}>
+                              {hack.lifecycleStatus}
+                            </Badge>
+                            <Badge tone={getApplicationTone(hack.applicationStatus)}>
+                              {hack.applicationStatus}
+                            </Badge>
+                          </div>
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          <Badge tone={getLifecycleTone(hack.lifecycleStatus)}>
-                            {hack.lifecycleStatus}
-                          </Badge>
-                          <Badge tone={getApplicationTone(hack.applicationStatus)}>
-                            {hack.applicationStatus}
-                          </Badge>
-                        </div>
-                      </SpotlightCard>
+                      </TiltCard>
                     </Link>
                   </StaggerItem>
                 ))}
