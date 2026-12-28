@@ -168,7 +168,7 @@ async function main() {
       continue;
     }
 
-    if (data.kind === "research") {
+    if (data.kind === "research" || data.kind === "config") {
       continue;
     }
 

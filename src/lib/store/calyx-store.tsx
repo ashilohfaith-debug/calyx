@@ -195,12 +195,18 @@ interface FirestoreMeetingDoc extends Meeting {
 interface FirestoreResearchDoc extends ResearchEntry {
   kind: "research";
 }
+interface FirestoreConfigDoc {
+  kind: "config";
+  inviteCodePreview?: string;
+  updatedAt?: string;
+}
 
 type FirestoreHackathonDoc =
   | (Hackathon & { kind?: "hackathon" })
   | FirestoreTeamDoc
   | FirestoreMeetingDoc
-  | FirestoreResearchDoc;
+  | FirestoreResearchDoc
+  | FirestoreConfigDoc;
 
 export function CalyxStoreProvider({
   children,
@@ -382,10 +388,17 @@ export function CalyxStoreProvider({
           const teams: Team[] = [];
           const meetings: Meeting[] = [];
           const research: ResearchEntry[] = [];
+          let inviteCodeFromDb: string | undefined;
           const activeParentIds = new Set<string>();
 
           for (const d of snap.docs) {
             const raw = d.data() as FirestoreHackathonDoc;
+            if (raw.kind === "config") {
+              if (typeof raw.inviteCodePreview === "string") {
+                inviteCodeFromDb = raw.inviteCodePreview;
+              }
+              continue;
+            }
             if (raw.kind === "team") {
               activeParentIds.add(d.id);
               teams.push({
@@ -469,6 +482,9 @@ export function CalyxStoreProvider({
             teams,
             meetings,
             research,
+            ...(inviteCodeFromDb !== undefined
+              ? { inviteCodePreview: inviteCodeFromDb }
+              : {}),
           }));
           setSyncStatus("live");
         },
@@ -1267,7 +1283,20 @@ export function CalyxStoreProvider({
 
   const regenerateInviteCode = () => {
     const num = Math.floor(1000 + Math.random() * 9000);
-    setState((prev) => ({ ...prev, inviteCodePreview: `CLX-${num}-PROD` }));
+    const nextCode = `CLX-${num}-PROD`;
+    setState((prev) => ({ ...prev, inviteCodePreview: nextCode }));
+    if (db && firebaseUid) {
+      const ref = doc(db, "teams", TEAM_ID, "hackathons", "workspace-config");
+      void setDoc(
+        ref,
+        {
+          kind: "config",
+          inviteCodePreview: nextCode,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      ).catch((err) => reportError("Save invite code failed", err));
+    }
   };
 
   const resetDemoWorkspace = () => {

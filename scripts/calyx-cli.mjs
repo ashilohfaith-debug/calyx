@@ -437,7 +437,13 @@ async function main() {
     const snap = await getDocs(collection(db, "teams", TEAM_ID, "hackathons"));
     const items = snap.docs
       .map((d) => ({ ...d.data(), id: d.id }))
-      .filter((d) => d.kind !== "team" && d.kind !== "meeting" && d.kind !== "research")
+      .filter(
+        (d) =>
+          d.kind !== "team" &&
+          d.kind !== "meeting" &&
+          d.kind !== "research" &&
+          d.kind !== "config"
+      )
       .sort((a, b) => String(a.eventStartAt || "").localeCompare(String(b.eventStartAt || "")));
     if (items.length === 0) {
       console.log("No hackathons yet.");
