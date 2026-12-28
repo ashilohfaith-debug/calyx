@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 /**
  * Calyx CLI — Agent-friendly command-line interface for live Firestore updates.
- * Usage:
- *   npm run calyx -- research add --by kevin --date 2026-12-25 --title "..." --summary "..." [--link url] [--tags a,b]
+ *
+ * Commands:
+ *   npm run calyx -- hackathon inspect <url>
+ *   npm run calyx -- hackathon add --name "..." --start YYYY-MM-DD [--end YYYY-MM-DD] [--organizer "..."] [--url "..."] [--mode online|offline|hybrid] [--location "..."] [--reg-open YYYY-MM-DD] [--reg-deadline YYYY-MM-DD] [--eligibility "..."] [--team-size "..."] [--prize "..."] [--description "..."] [--notes "..."] [--lifecycle Interested] [--app-status "Not Started"]
+ *   npm run calyx -- hackathon list
+ *   npm run calyx -- milestone add --hackathon <id> --title "..." --date YYYY-MM-DD [--time HH:MM] [--description "..."]
+ *   npm run calyx -- research add --by kevin --date YYYY-MM-DD --title "..." --summary "..." [--link url] [--tags a,b]
  *   npm run calyx -- research list
- *   npm run calyx -- meet add --title "..." --date 2026-12-26 [--time 19:00] [--link url] [--attendees a,b] [--agenda "..."]
+ *   npm run calyx -- meet add --title "..." --date YYYY-MM-DD [--time HH:MM] [--link url] [--attendees a,b] [--agenda "..."]
  *   npm run calyx -- meet summary <id> --summary "..." [--decisions "..."] [--actions "item1|item2"]
- *   npm run calyx -- task add --title "..." [--due 2026-12-28] [--priority Low|Medium|High|Urgent] [--description "..."]
+ *   npm run calyx -- task add --title "..." [--due YYYY-MM-DD] [--priority Low|Medium|High|Urgent] [--description "..."]
  */
 
 import fs from "node:fs";
@@ -23,6 +28,25 @@ import {
 } from "firebase/firestore";
 
 const TEAM_ID = "calyx-core";
+const VALID_MODES = new Set(["online", "offline", "hybrid"]);
+const VALID_LIFECYCLE = new Set([
+  "Interested",
+  "Evaluating",
+  "Applied",
+  "Registered",
+  "In Progress",
+  "Completed",
+  "Withdrawn",
+]);
+const VALID_APP_STATUS = new Set([
+  "Not Started",
+  "Preparing Application",
+  "Submitted",
+  "Under Review",
+  "Shortlisted",
+  "Rejected",
+  "Accepted",
+]);
 
 function loadEnvLocal() {
   const envPath = path.resolve(process.cwd(), ".env.local");
@@ -70,6 +94,26 @@ function stripUndefined(obj) {
   return out;
 }
 
+function assertDateOnly(value, flagName) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error(`${flagName} must be YYYY-MM-DD (got "${value}")`);
+  }
+  return value;
+}
+
+function getSafeUrl(raw) {
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  throw new Error(`Invalid http(s) URL: "${raw}"`);
+}
+
 function getTodayIST() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -81,6 +125,78 @@ function getTodayIST() {
   const m = parts.find((p) => p.type === "month")?.value ?? "01";
   const d = parts.find((p) => p.type === "day")?.value ?? "01";
   return `${y}-${m}-${d}`;
+}
+
+function decodeHtmlEntities(str) {
+  return str
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, " ");
+}
+
+function extractMeta(html, attrName, attrValue) {
+  const re = new RegExp(
+    `<meta[^>]*${attrName}=["']${attrValue}["'][^>]*content=["']([^"']*)["'][^>]*>|<meta[^>]*content=["']([^"']*)["'][^>]*${attrName}=["']${attrValue}["'][^>]*>`,
+    "i"
+  );
+  const match = html.match(re);
+  const value = match?.[1] ?? match?.[2] ?? "";
+  return decodeHtmlEntities(value.trim());
+}
+
+async function inspectHackathonUrl(rawUrl) {
+  const safeUrl = getSafeUrl(rawUrl);
+  const res = await fetch(safeUrl, {
+    headers: {
+      "User-Agent": "CalyxCLI/1.0 (+https://calyx-alpha-taupe.vercel.app)",
+      Accept: "text/html,application/xhtml+xml",
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch ${safeUrl} (HTTP ${res.status})`);
+  }
+  const html = await res.text();
+
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = decodeHtmlEntities((titleMatch?.[1] ?? "").replace(/\s+/g, " ").trim());
+  const ogTitle = extractMeta(html, "property", "og:title");
+  const description =
+    extractMeta(html, "property", "og:description") ||
+    extractMeta(html, "name", "description");
+
+  const jsonLdBlocks = [];
+  const ldRe = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let ldMatch;
+  while ((ldMatch = ldRe.exec(html)) !== null) {
+    try {
+      jsonLdBlocks.push(JSON.parse(ldMatch[1].trim()));
+    } catch {
+      // ignore invalid JSON-LD
+    }
+  }
+
+  const cleanText = decodeHtmlEntities(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+  ).slice(0, 2800);
+
+  const output = {
+    url: safeUrl,
+    title: ogTitle || title,
+    description,
+    structuredData: jsonLdBlocks.slice(0, 3),
+    textPreview: cleanText,
+  };
+  console.log(JSON.stringify(output, null, 2));
 }
 
 async function connectFirebase() {
@@ -126,12 +242,26 @@ async function connectFirebase() {
 function printHelp() {
   console.log(`Calyx CLI — Live Firestore commands for Kevin, Leela & Shiloh's agents
 
-Commands:
-  research add   --by <name> --title <title> --summary <text> [--date YYYY-MM-DD] [--link url] [--tags a,b]
+Hackathons:
+  hackathon inspect <url>
+  hackathon list
+  hackathon add     --name <name> --start YYYY-MM-DD [--end YYYY-MM-DD]
+                    [--organizer text] [--url https://...] [--mode online|offline|hybrid]
+                    [--location text] [--reg-open YYYY-MM-DD] [--reg-deadline YYYY-MM-DD]
+                    [--eligibility text] [--team-size text] [--prize text]
+                    [--description text] [--notes text]
+                    [--lifecycle Interested|Evaluating|Applied|Registered|In Progress|Completed|Withdrawn]
+                    [--app-status "Not Started|Preparing Application|Submitted|Under Review|Shortlisted|Rejected|Accepted"]
+
+Milestones:
+  milestone add     --hackathon <id> --title <title> --date YYYY-MM-DD [--time HH:MM] [--description text]
+
+Research & Meetings & Tasks:
+  research add      --by <name> --title <title> --summary <text> [--date YYYY-MM-DD] [--link url] [--tags a,b]
   research list
-  meet add       --title <title> --date YYYY-MM-DD [--time HH:MM] [--link url] [--attendees a,b] [--agenda text]
-  meet summary   <meetingId> --summary <text> [--decisions text] [--actions "item1|item2"]
-  task add       --title <title> [--due YYYY-MM-DD] [--priority Low|Medium|High|Urgent] [--description text]
+  meet add          --title <title> --date YYYY-MM-DD [--time HH:MM] [--link url] [--attendees a,b] [--agenda text]
+  meet summary      <meetingId> --summary <text> [--decisions text] [--actions "item1|item2"]
+  task add          --title <title> [--due YYYY-MM-DD] [--priority Low|Medium|High|Urgent] [--description text]
 `);
 }
 
@@ -143,8 +273,128 @@ async function main() {
   }
 
   const { flags, positional } = parseFlags(rest);
+
+  // Local read-only web fetch (no Firebase auth needed)
+  if (group === "hackathon" && action === "inspect") {
+    const targetUrl = positional[0] || flags.url;
+    if (!targetUrl) {
+      throw new Error("hackathon inspect requires a URL");
+    }
+    await inspectHackathonUrl(targetUrl);
+    process.exit(0);
+  }
+
   const { db, uid } = await connectFirebase();
   const now = new Date().toISOString();
+
+  if (group === "hackathon" && action === "add") {
+    if (!flags.name || !flags.start) {
+      throw new Error("hackathon add requires --name and --start YYYY-MM-DD");
+    }
+    const start = assertDateOnly(flags.start, "--start");
+    const end = flags.end ? assertDateOnly(flags.end, "--end") : start;
+    if (end < start) {
+      throw new Error(`--end (${end}) cannot be earlier than --start (${start})`);
+    }
+    const mode = (flags.mode || "online").toLowerCase();
+    if (!VALID_MODES.has(mode)) {
+      throw new Error(`--mode must be online, offline, or hybrid (got "${mode}")`);
+    }
+    const lifecycleStatus = flags.lifecycle || "Interested";
+    if (!VALID_LIFECYCLE.has(lifecycleStatus)) {
+      throw new Error(`Invalid --lifecycle "${lifecycleStatus}"`);
+    }
+    const applicationStatus = flags["app-status"] || "Not Started";
+    if (!VALID_APP_STATUS.has(applicationStatus)) {
+      throw new Error(`Invalid --app-status "${applicationStatus}"`);
+    }
+
+    const id = `hack-${Date.now()}`;
+    const hackathon = stripUndefined({
+      id,
+      kind: "hackathon",
+      name: flags.name.trim(),
+      description: (flags.description || "").trim(),
+      organizer: (flags.organizer || "TBD").trim(),
+      websiteUrl: flags.url ? getSafeUrl(flags.url) : "",
+      mode,
+      location: flags.location ? flags.location.trim() : undefined,
+      registrationOpensAt: flags["reg-open"]
+        ? assertDateOnly(flags["reg-open"], "--reg-open")
+        : undefined,
+      registrationDeadline: flags["reg-deadline"]
+        ? assertDateOnly(flags["reg-deadline"], "--reg-deadline")
+        : undefined,
+      eventStartAt: start,
+      eventEndAt: end,
+      eligibility: (flags.eligibility || "TBD").trim(),
+      teamSize: (flags["team-size"] || "TBD").trim(),
+      prizeInfo: (flags.prize || "TBD").trim(),
+      notes: (flags.notes || "").trim(),
+      lifecycleStatus,
+      applicationStatus,
+      createdBy: uid,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await setDoc(doc(db, "teams", TEAM_ID, "hackathons", id), hackathon);
+    console.log(`OK hackathon added: ${id} — ${hackathon.name} (${start} to ${end})`);
+    process.exit(0);
+  }
+
+  if (group === "hackathon" && action === "list") {
+    const snap = await getDocs(collection(db, "teams", TEAM_ID, "hackathons"));
+    const items = snap.docs
+      .map((d) => ({ ...d.data(), id: d.id }))
+      .filter((d) => d.kind !== "team" && d.kind !== "meeting" && d.kind !== "research")
+      .sort((a, b) => String(a.eventStartAt || "").localeCompare(String(b.eventStartAt || "")));
+    if (items.length === 0) {
+      console.log("No hackathons yet.");
+    } else {
+      for (const h of items) {
+        console.log(
+          `[${h.eventStartAt || "TBD"}] ${h.name} | ${h.lifecycleStatus} / ${h.applicationStatus} (${h.id})`
+        );
+      }
+    }
+    process.exit(0);
+  }
+
+  if (group === "milestone" && action === "add") {
+    if (!flags.hackathon || !flags.title || !flags.date) {
+      throw new Error("milestone add requires --hackathon <id>, --title, and --date YYYY-MM-DD");
+    }
+    const dateOnly = assertDateOnly(flags.date, "--date");
+    const isTimed = Boolean(flags.time);
+    let dueAt;
+    if (isTimed) {
+      if (!/^\d{2}:\d{2}$/.test(flags.time)) {
+        throw new Error(`--time must be HH:MM 24h IST (got "${flags.time}")`);
+      }
+      dueAt = new Date(`${dateOnly}T${flags.time}:00+05:30`).toISOString();
+    }
+    const id = `ms-${Date.now()}`;
+    const milestone = stripUndefined({
+      id,
+      hackathonId: flags.hackathon,
+      title: flags.title.trim(),
+      description: (flags.description || "").trim(),
+      isAllDay: !isTimed,
+      dateOnly: isTimed ? undefined : dateOnly,
+      dueAt,
+      status: "pending",
+      reminderOffsets: [7, 3, 1, 0],
+      createdBy: uid,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await setDoc(
+      doc(db, "teams", TEAM_ID, "hackathons", flags.hackathon, "milestones", id),
+      milestone
+    );
+    console.log(`OK milestone added: ${id} (${dateOnly}${isTimed ? ` ${flags.time} IST` : ""}) — ${milestone.title}`);
+    process.exit(0);
+  }
 
   if (group === "research" && action === "add") {
     if (!flags.title || !flags.summary) {
@@ -158,7 +408,7 @@ async function main() {
       author: flags.by || "Team",
       title: flags.title,
       summary: flags.summary,
-      sourceUrl: flags.link || undefined,
+      sourceUrl: flags.link ? getSafeUrl(flags.link) : undefined,
       tags: flags.tags
         ? flags.tags.split(",").map((s) => s.trim()).filter(Boolean)
         : [],
@@ -199,7 +449,7 @@ async function main() {
       title: flags.title,
       dateOnly: flags.date,
       timeIST: flags.time || undefined,
-      meetLink: flags.link || undefined,
+      meetLink: flags.link ? getSafeUrl(flags.link) : undefined,
       attendees: flags.attendees
         ? flags.attendees.split(",").map((s) => s.trim()).filter(Boolean)
         : ["Kevin", "Leela", "Shiloh"],
