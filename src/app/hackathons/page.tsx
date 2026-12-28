@@ -90,6 +90,9 @@ export default function HackathonsPage() {
   const [location, setLocation] = useState("");
   const [eventStartAt, setEventStartAt] = useState("");
   const [eventEndAt, setEventEndAt] = useState("");
+  const [registrationDeadline, setRegistrationDeadline] = useState("");
+  const [pptDeadline, setPptDeadline] = useState("");
+  const [registrationFee, setRegistrationFee] = useState("");
   const [prizeInfo, setPrizeInfo] = useState("");
   const [description, setDescription] = useState("");
 
@@ -133,6 +136,9 @@ export default function HackathonsPage() {
     setLocation("");
     setEventStartAt("");
     setEventEndAt("");
+    setRegistrationDeadline("");
+    setPptDeadline("");
+    setRegistrationFee("");
     setPrizeInfo("");
     setDescription("");
   };
@@ -159,6 +165,9 @@ export default function HackathonsPage() {
     setLocation(hack.location ?? "");
     setEventStartAt(hack.eventStartAt);
     setEventEndAt(hack.eventEndAt);
+    setRegistrationDeadline(hack.registrationDeadline ?? "");
+    setPptDeadline(hack.pptDeadline ?? "");
+    setRegistrationFee(hack.registrationFee ?? "");
     setPrizeInfo(hack.prizeInfo);
     setDescription(hack.description);
     setModalOpen(true);
@@ -197,6 +206,9 @@ export default function HackathonsPage() {
         location: location.trim() || undefined,
         eventStartAt,
         eventEndAt: eventEndAt || eventStartAt,
+        registrationDeadline: registrationDeadline || undefined,
+        pptDeadline: pptDeadline || undefined,
+        registrationFee: registrationFee.trim() || undefined,
         prizeInfo: prizeInfo.trim() || "TBD",
         description: description.trim() || "Team hackathon workspace entry.",
       });
@@ -209,6 +221,9 @@ export default function HackathonsPage() {
         location: location.trim() || undefined,
         eventStartAt,
         eventEndAt: eventEndAt || eventStartAt,
+        registrationDeadline: registrationDeadline || undefined,
+        pptDeadline: pptDeadline || undefined,
+        registrationFee: registrationFee.trim() || undefined,
         eligibility: "Open",
         teamSize: "2–4 members",
         prizeInfo: prizeInfo.trim() || "TBD",
@@ -569,6 +584,42 @@ export default function HackathonsPage() {
                   if (formError) setFormError(null);
                 }}
                 className={`${INPUT_CLASS} px-2.5 font-mono [color-scheme:light] dark:[color-scheme:dark]`}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                Reg Deadline
+              </label>
+              <input
+                type="date"
+                value={registrationDeadline}
+                onChange={(e) => setRegistrationDeadline(e.target.value)}
+                className={`${INPUT_CLASS} px-2.5 font-mono [color-scheme:light] dark:[color-scheme:dark]`}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                PPT / Deck Deadline
+              </label>
+              <input
+                type="date"
+                value={pptDeadline}
+                onChange={(e) => setPptDeadline(e.target.value)}
+                className={`${INPUT_CLASS} px-2.5 font-mono [color-scheme:light] dark:[color-scheme:dark]`}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                Registration Fee
+              </label>
+              <input
+                value={registrationFee}
+                onChange={(e) => setRegistrationFee(e.target.value)}
+                placeholder="e.g. Free or ₹500"
+                className={INPUT_CLASS}
               />
             </div>
           </div>

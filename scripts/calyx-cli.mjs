@@ -248,6 +248,7 @@ Hackathons:
   hackathon add     --name <name> --start YYYY-MM-DD [--end YYYY-MM-DD]
                     [--organizer text] [--url https://...] [--mode online|offline|hybrid]
                     [--location text] [--reg-open YYYY-MM-DD] [--reg-deadline YYYY-MM-DD]
+                    [--ppt-deadline YYYY-MM-DD] [--fee text]
                     [--eligibility text] [--team-size text] [--prize text]
                     [--description text] [--notes text]
                     [--lifecycle Interested|Evaluating|Applied|Registered|In Progress|Completed|Withdrawn]
@@ -310,6 +311,12 @@ async function main() {
     }
 
     const id = `hack-${Date.now()}`;
+    const regDeadline = flags["reg-deadline"]
+      ? assertDateOnly(flags["reg-deadline"], "--reg-deadline")
+      : undefined;
+    const pptDeadline = flags["ppt-deadline"]
+      ? assertDateOnly(flags["ppt-deadline"], "--ppt-deadline")
+      : undefined;
     const hackathon = stripUndefined({
       id,
       kind: "hackathon",
@@ -322,9 +329,9 @@ async function main() {
       registrationOpensAt: flags["reg-open"]
         ? assertDateOnly(flags["reg-open"], "--reg-open")
         : undefined,
-      registrationDeadline: flags["reg-deadline"]
-        ? assertDateOnly(flags["reg-deadline"], "--reg-deadline")
-        : undefined,
+      registrationDeadline: regDeadline,
+      pptDeadline,
+      registrationFee: (flags.fee || "TBD").trim(),
       eventStartAt: start,
       eventEndAt: end,
       eligibility: (flags.eligibility || "TBD").trim(),
@@ -338,7 +345,47 @@ async function main() {
       updatedAt: now,
     });
     await setDoc(doc(db, "teams", TEAM_ID, "hackathons", id), hackathon);
-    console.log(`OK hackathon added: ${id} — ${hackathon.name} (${start} to ${end})`);
+
+    // Auto-create calendar/reminder milestones for registration & PPT deadlines
+    const autoMilestones = [];
+    if (regDeadline) {
+      autoMilestones.push({
+        id: `ms-reg-${Date.now()}`,
+        title: "Registration Deadline",
+        description: `Registration fee: ${hackathon.registrationFee}`,
+        dateOnly: regDeadline,
+      });
+    }
+    if (pptDeadline) {
+      autoMilestones.push({
+        id: `ms-ppt-${Date.now() + 1}`,
+        title: "PPT / Pitch Deck Submission",
+        description: `Submit PPT/abstract for ${hackathon.name}`,
+        dateOnly: pptDeadline,
+      });
+    }
+    for (const ms of autoMilestones) {
+      await setDoc(
+        doc(db, "teams", TEAM_ID, "hackathons", id, "milestones", ms.id),
+        {
+          id: ms.id,
+          hackathonId: id,
+          title: ms.title,
+          description: ms.description,
+          isAllDay: true,
+          dateOnly: ms.dateOnly,
+          status: "pending",
+          reminderOffsets: [7, 3, 1, 0],
+          createdBy: uid,
+          createdAt: now,
+          updatedAt: now,
+        }
+      );
+    }
+
+    console.log(
+      `OK hackathon added: ${id} — ${hackathon.name} (${start} to ${end}) | Fee: ${hackathon.registrationFee} | Auto-milestones: ${autoMilestones.length}`
+    );
     process.exit(0);
   }
 

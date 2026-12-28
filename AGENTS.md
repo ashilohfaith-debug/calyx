@@ -35,6 +35,8 @@ When **Kevin, Leela, or Shiloh** asks you to *"add \<hackathon name or URL\> to 
      --location "<City/Venue if offline/hybrid>" \
      --reg-open "YYYY-MM-DD" \
      --reg-deadline "YYYY-MM-DD" \
+     --ppt-deadline "YYYY-MM-DD" \
+     --fee "<Free or exact fee amount>" \
      --start "YYYY-MM-DD" \
      --end "YYYY-MM-DD" \
      --eligibility "<Eligibility>" \

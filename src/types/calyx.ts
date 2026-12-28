@@ -54,6 +54,8 @@ export interface Hackathon {
   location?: string;
   registrationOpensAt?: string; // YYYY-MM-DD
   registrationDeadline?: string; // YYYY-MM-DD
+  pptDeadline?: string; // YYYY-MM-DD
+  registrationFee?: string; // e.g. "Free" or "₹500 / team"
   eventStartAt: string; // YYYY-MM-DD
   eventEndAt: string; // YYYY-MM-DD
   eligibility: string;

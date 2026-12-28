@@ -439,6 +439,36 @@ function HackathonDetailContent({
                 </p>
               </div>
             </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 pt-3 border-t border-[#DCE3E7] dark:border-[#182A30] text-xs">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
+                  Registration Fee
+                </p>
+                <p className="mt-1 font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                  {hackathon.registrationFee || "TBD"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
+                  Reg Deadline
+                </p>
+                <p className="mt-1 font-mono text-[#0F172A] dark:text-[#F1F5F9]">
+                  {hackathon.registrationDeadline
+                    ? formatDateOnly(hackathon.registrationDeadline)
+                    : "TBD"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]">
+                  PPT / Deck Deadline
+                </p>
+                <p className="mt-1 font-mono text-[#0F172A] dark:text-[#F1F5F9]">
+                  {hackathon.pptDeadline
+                    ? formatDateOnly(hackathon.pptDeadline)
+                    : "TBD"}
+                </p>
+              </div>
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DCE3E7] dark:border-[#182A30] text-xs">
               <span className="text-[#526270] dark:text-[#8FA3AD]">
                 Prize:{" "}
