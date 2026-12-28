@@ -742,8 +742,27 @@ export function CalyxStoreProvider({
     }
   };
 
+  const notifyTeam = useCallback(
+    (payload: {
+      title: string;
+      body: string;
+      tags?: string;
+      priority?: "low" | "default" | "high" | "urgent";
+      clickUrl?: string;
+    }) => {
+      if (typeof window === "undefined") return;
+      void fetch("/api/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    },
+    []
+  );
+
   const addHackathon: CalyxContextValue["addHackathon"] = (data) => {
-    const id = `hack-${Date.now()}`;
+    const ts = Date.now();
+    const id = `hack-${ts}`;
     const now = new Date().toISOString();
     const createdBy = state.currentUserId ?? firebaseUid ?? "member";
     const newHackathon: Hackathon = {
@@ -754,9 +773,44 @@ export function CalyxStoreProvider({
       updatedAt: now,
     };
 
+    const autoMilestones: Milestone[] = [];
+    if (data.registrationDeadline) {
+      autoMilestones.push({
+        id: `ms-reg-${ts}`,
+        hackathonId: id,
+        title: `${data.name}: Registration Deadline`,
+        description: data.registrationFee
+          ? `Fee: ${data.registrationFee}`
+          : "Registration closes",
+        isAllDay: true,
+        dateOnly: data.registrationDeadline,
+        status: "pending",
+        reminderOffsets: [7, 3, 1, 0],
+        createdBy,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    if (data.pptDeadline) {
+      autoMilestones.push({
+        id: `ms-ppt-${ts + 1}`,
+        hackathonId: id,
+        title: `${data.name}: PPT / Deck Submission`,
+        description: `Submit PPT / abstract for ${data.name}`,
+        isAllDay: true,
+        dateOnly: data.pptDeadline,
+        status: "pending",
+        reminderOffsets: [7, 3, 1, 0],
+        createdBy,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+
     setState((prev) => ({
       ...prev,
       hackathons: [newHackathon, ...prev.hackathons],
+      milestones: [...prev.milestones, ...autoMilestones],
       activities: pushActivityLocal(prev, {
         actionType: "hackathon_added",
         entityType: "hackathon",
@@ -766,12 +820,36 @@ export function CalyxStoreProvider({
     }));
 
     if (db && firebaseUid) {
-      const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
-      void setDoc(
-        ref,
+      const batch = writeBatch(db);
+      batch.set(
+        doc(db, "teams", TEAM_ID, "hackathons", id),
         stripUndefined({ ...newHackathon, kind: "hackathon" as const })
-      ).catch((err) => reportError("Add hackathon failed", err));
+      );
+      for (const ms of autoMilestones) {
+        batch.set(
+          doc(db, "teams", TEAM_ID, "hackathons", id, "milestones", ms.id),
+          stripUndefined({ ...ms })
+        );
+      }
+      void batch.commit().catch((err) => reportError("Add hackathon failed", err));
     }
+
+    const lines = [
+      `Event: ${data.eventStartAt}${data.eventEndAt && data.eventEndAt !== data.eventStartAt ? ` to ${data.eventEndAt}` : ""}`,
+      data.registrationDeadline ? `Reg Deadline: ${data.registrationDeadline}` : null,
+      data.pptDeadline ? `PPT Deadline: ${data.pptDeadline}` : null,
+      data.registrationFee ? `Fee: ${data.registrationFee}` : null,
+      data.prizeInfo ? `Prize: ${data.prizeInfo}` : null,
+    ].filter(Boolean);
+
+    notifyTeam({
+      title: `New Hackathon: ${data.name}`,
+      body: lines.join("\n"),
+      tags: "trophy,calendar",
+      priority: "default",
+      clickUrl: `https://calyx-alpha-taupe.vercel.app/hackathons/${id}`,
+    });
+
     return id;
   };
 

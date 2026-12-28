@@ -114,6 +114,32 @@ function getSafeUrl(raw) {
   throw new Error(`Invalid http(s) URL: "${raw}"`);
 }
 
+async function sendNtfyAlert({ title, body, tags = "trophy,calendar", priority = "default", clickUrl }) {
+  const topic = (process.env.NTFY_TOPIC || "").trim();
+  if (!topic) return false;
+  const server = (process.env.NTFY_SERVER || "https://ntfy.sh")
+    .trim()
+    .replace(/\/+$/, "");
+  const headers = {
+    Title: title.slice(0, 120),
+    Priority: priority,
+    Tags: tags,
+  };
+  if (clickUrl && (clickUrl.startsWith("https://") || clickUrl.startsWith("http://"))) {
+    headers.Click = clickUrl;
+  }
+  try {
+    const res = await fetch(`${server}/${encodeURIComponent(topic)}`, {
+      method: "POST",
+      headers,
+      body: body.slice(0, 2000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 function getTodayIST() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -383,8 +409,26 @@ async function main() {
       );
     }
 
+    const notified = await sendNtfyAlert({
+      title: `New Hackathon: ${hackathon.name}`,
+      body: [
+        `Mode: ${hackathon.mode}${hackathon.location ? ` (${hackathon.location})` : ""}`,
+        `Event: ${start}${end !== start ? ` to ${end}` : ""}`,
+        regDeadline ? `Reg Deadline: ${regDeadline}` : null,
+        pptDeadline ? `PPT Deadline: ${pptDeadline}` : null,
+        `Fee: ${hackathon.registrationFee}`,
+        `Prize: ${hackathon.prizeInfo}`,
+        hackathon.websiteUrl ? `Site: ${hackathon.websiteUrl}` : null,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      tags: "trophy,calendar",
+      priority: "default",
+      clickUrl: `https://calyx-alpha-taupe.vercel.app/hackathons/${id}`,
+    });
+
     console.log(
-      `OK hackathon added: ${id} — ${hackathon.name} (${start} to ${end}) | Fee: ${hackathon.registrationFee} | Auto-milestones: ${autoMilestones.length}`
+      `OK hackathon added: ${id} — ${hackathon.name} (${start} to ${end}) | Fee: ${hackathon.registrationFee} | Auto-milestones: ${autoMilestones.length} | ntfy: ${notified ? "sent" : "skipped"}`
     );
     process.exit(0);
   }
