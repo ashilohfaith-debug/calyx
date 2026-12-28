@@ -126,6 +126,7 @@ async function main() {
       joinedAt: new Date().toISOString(),
       isActive: true,
       fcmEnabled: false,
+      isBot: true,
     },
     { merge: true }
   );

@@ -8,12 +8,13 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
+import { onAuthStateChanged, signInAnonymously, signOut } from "firebase/auth";
 import {
   collection,
   deleteDoc,
   deleteField,
   doc,
+  getDocs,
   onSnapshot,
   setDoc,
   updateDoc,
@@ -256,7 +257,6 @@ export function CalyxStoreProvider({
             accentColor: color,
             joinedAt: now,
             isActive: true,
-            fcmEnabled: false,
           },
           { merge: true }
         );
@@ -354,10 +354,17 @@ export function CalyxStoreProvider({
       onSnapshot(
         membersRef,
         (snap) => {
-          const members = snap.docs.map((d) => ({
-            ...(d.data() as TeamMember),
-            id: d.id,
-          }));
+          const members = snap.docs
+            .map((d) => ({
+              ...(d.data() as TeamMember),
+              id: d.id,
+            }))
+            .filter(
+              (m) =>
+                !m.isBot &&
+                m.displayName !== "Calyx CLI" &&
+                m.displayName !== "Calyx Reminder Bot"
+            );
           setState((prev) => ({ ...prev, members }));
           setSyncStatus("live");
           setSyncError(null);
@@ -583,6 +590,9 @@ export function CalyxStoreProvider({
     } catch {
       // ignore
     }
+    if (auth) {
+      void signOut(auth).catch(() => {});
+    }
     setActiveUsername(null);
     setFirebaseUid(null);
     setState((prev) => ({
@@ -791,10 +801,30 @@ export function CalyxStoreProvider({
       milestones: prev.milestones.filter((m) => m.hackathonId !== id),
     }));
     if (db && firebaseUid) {
-      const ref = doc(db, "teams", TEAM_ID, "hackathons", id);
-      void deleteDoc(ref).catch((err) =>
-        reportError("Delete hackathon failed", err)
+      const activeDb = db;
+      const parentRef = doc(activeDb, "teams", TEAM_ID, "hackathons", id);
+      const msColRef = collection(
+        activeDb,
+        "teams",
+        TEAM_ID,
+        "hackathons",
+        id,
+        "milestones"
       );
+      void getDocs(msColRef)
+        .then(async (snap) => {
+          const batch = writeBatch(activeDb);
+          for (const msDoc of snap.docs) {
+            batch.delete(msDoc.ref);
+          }
+          batch.delete(parentRef);
+          await batch.commit();
+        })
+        .catch(() =>
+          deleteDoc(parentRef).catch((err) =>
+            reportError("Delete hackathon failed", err)
+          )
+        );
     }
   };
 

@@ -41,6 +41,7 @@ export interface TeamMember {
   joinedAt: string;
   isActive: boolean;
   fcmEnabled: boolean;
+  isBot?: boolean;
 }
 
 export interface Hackathon {
