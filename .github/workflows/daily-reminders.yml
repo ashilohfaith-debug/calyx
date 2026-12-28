@@ -2,8 +2,10 @@ name: Daily Calyx Reminders (ntfy)
 
 on:
   schedule:
-    # 03:30 UTC == 09:00 AM IST (Asia/Kolkata, UTC+5:30)
-    - cron: "30 3 * * *"
+    # 03:00 UTC == 08:30 AM IST (Asia/Kolkata, UTC+5:30)
+    - cron: "0 3 * * *"
+    # 12:30 UTC == 06:00 PM IST (Asia/Kolkata, UTC+5:30)
+    - cron: "30 12 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -17,7 +19,7 @@ permissions:
 
 jobs:
   remind:
-    name: Send 9 AM IST Digest
+    name: Send Morning/Evening IST Digest
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

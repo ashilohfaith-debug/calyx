@@ -72,10 +72,23 @@ function diffDaysIST(targetDateOnly, todayDateOnly) {
 }
 
 function formatDayLabel(days) {
-  if (days < 0) return `${Math.abs(days)}d overdue`;
+  if (days < 0) {
+    const n = Math.abs(days);
+    return `${n} ${n === 1 ? "day" : "days"} overdue`;
+  }
   if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  return `In ${days}d`;
+  if (days === 1) return "1 day left";
+  return `${days} days left`;
+}
+
+function getISTSlotLabel(date = new Date()) {
+  const hourStr = new Intl.DateTimeFormat("en-IN", {
+    timeZone: APP_TIMEZONE,
+    hour: "2-digit",
+    hour12: false,
+  }).format(date);
+  const hour = Number(hourStr);
+  return hour >= 15 ? "Evening Update (6:00 PM IST)" : "Morning Update (8:30 AM IST)";
 }
 
 async function main() {
@@ -174,7 +187,7 @@ async function main() {
       if (days !== null && (days < 0 || MILESTONE_WINDOWS.has(days))) {
         milestoneAlerts.push({
           days,
-          line: `• ${ms.title} — ${formatDayLabel(days)}`,
+          line: `• ${formatDayLabel(days)} — ${ms.title}`,
         });
       }
     }
@@ -218,7 +231,7 @@ async function main() {
     taskAlerts.some((x) => x.days <= 0) ||
     meetingAlerts.some((x) => x.days === 0);
 
-  const title = `Calyx Daily Digest — ${todayIST}`;
+  const title = `Calyx ${getISTSlotLabel()} — ${todayIST}`;
   const body = sections.join("\n\n");
 
   if (DRY_RUN) {
