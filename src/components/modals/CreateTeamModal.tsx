@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Calendar,
@@ -18,6 +18,7 @@ import {
   formatCountdownLabel,
   getDaysRemainingIST,
 } from "@/lib/dates/ist";
+import { playClick, playStamp } from "@/lib/sound/sfx";
 import { useCalyx } from "@/lib/store/calyx-store";
 
 interface CreateTeamModalProps {
@@ -26,10 +27,10 @@ interface CreateTeamModalProps {
 }
 
 const INPUT_CLASS =
-  "w-full rounded-xl border border-zinc-200 bg-zinc-50/80 text-zinc-900 placeholder:text-zinc-400 transition-all duration-150 focus:border-[#5BB5C0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5BB5C0]/20 dark:border-[#1E3137] dark:bg-[#0D1417] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#5BB5C0]/80 dark:focus:bg-[#101A1E] dark:focus:ring-[#5BB5C0]/15";
+  "w-full rounded-xl border border-[#DCE3E7] bg-[#F6F8F9] text-[#0F172A] placeholder:text-[#526270]/60 transition-all duration-150 focus:border-[#0E7490] focus:bg-[#FFFFFF] focus:outline-none focus:ring-2 focus:ring-[#0E7490]/20 dark:border-[#182A30] dark:bg-[#111B1F] dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/60 dark:focus:border-[#5BB5C0] dark:focus:bg-[#0B1114] dark:focus:ring-[#5BB5C0]/20";
 
 const LABEL_CLASS =
-  "flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400";
+  "flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#526270] dark:text-[#8FA3AD]";
 
 export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
   const { createTeamWithDeadline, nowMs } = useCalyx();
@@ -41,6 +42,9 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
   const [members, setMembers] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [submitted, setSubmitted] = useState(false);
+
+  const memberInputRef = useRef<HTMLInputElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
   const countdownLabel = useMemo(() => {
     if (!deadlineDate) return null;
@@ -55,38 +59,23 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
     };
   }, [deadlineDate, nowMs]);
 
-  const addMember = (raw: string) => {
-    const cleaned = raw
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (cleaned.length === 0) return;
-    setMembers((prev) => {
-      const next = [...prev];
-      for (const name of cleaned) {
-        if (!next.some((existing) => existing.toLowerCase() === name.toLowerCase())) {
-          next.push(name);
-        }
-      }
-      return next;
-    });
-    setMemberDraft("");
-  };
-
-  const removeMember = (name: string) => {
-    setMembers((prev) => prev.filter((m) => m !== name));
-  };
-
-  const handleMemberKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" || e.key === ",") {
-      e.preventDefault();
-      addMember(memberDraft);
-    } else if (e.key === "Backspace" && !memberDraft && members.length > 0) {
-      setMembers((prev) => prev.slice(0, -1));
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
     }
   };
 
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
   const resetAndClose = () => {
+    clearCloseTimer();
     setTeamName("");
     setDeadlineTitle("");
     setDeadlineDate("");
@@ -97,8 +86,74 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
     onClose();
   };
 
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        clearCloseTimer();
+        setTeamName("");
+        setDeadlineTitle("");
+        setDeadlineDate("");
+        setMemberDraft("");
+        setMembers([]);
+        setNotes("");
+        setSubmitted(false);
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, onClose]);
+
+  const addMember = (raw: string) => {
+    const cleaned = raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (cleaned.length === 0) return;
+
+    let addedAny = false;
+    setMembers((prev) => {
+      const next = [...prev];
+      for (const name of cleaned) {
+        if (!next.some((existing) => existing.toLowerCase() === name.toLowerCase())) {
+          next.push(name);
+          addedAny = true;
+        }
+      }
+      return next;
+    });
+    if (addedAny) {
+      playClick();
+    }
+    setMemberDraft("");
+  };
+
+  const removeMember = (name: string) => {
+    playClick();
+    setMembers((prev) => prev.filter((m) => m !== name));
+  };
+
+  const handleMemberKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      addMember(memberDraft);
+    } else if (e.key === "Backspace" && !memberDraft && members.length > 0) {
+      playClick();
+      setMembers((prev) => prev.slice(0, -1));
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitted) return;
     if (!teamName.trim() || !deadlineTitle.trim() || !deadlineDate) return;
 
     const finalMembers = [...members];
@@ -122,17 +177,21 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
       members: finalMembers,
     });
 
+    playStamp();
     setSubmitted(true);
-    window.setTimeout(() => {
+    clearCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
       resetAndClose();
     }, 850);
   };
+
+  const canSubmit = Boolean(teamName.trim() && deadlineTitle.trim() && deadlineDate);
 
   return (
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-team-heading"
@@ -143,8 +202,11 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={resetAndClose}
-            className="fixed inset-0 bg-black/45 dark:bg-black/75 backdrop-blur-sm"
+            onClick={() => {
+              playClick();
+              resetAndClose();
+            }}
+            className="fixed inset-0 bg-[#0F172A]/40 dark:bg-black/75 backdrop-blur-sm"
           />
 
           {/* Modal Surface */}
@@ -153,10 +215,10 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            className="relative z-10 w-full max-w-[540px] overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-[#1E333A] dark:bg-[#090E10]"
+            className="relative z-10 w-full max-w-[540px] overflow-hidden rounded-2xl border border-[#DCE3E7] bg-[#FFFFFF] shadow-2xl dark:border-[#182A30] dark:bg-[#0B1114]"
           >
             {/* Subtle top accent line */}
-            <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#5BB5C0] to-transparent opacity-80" />
+            <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#0E7490] dark:via-[#5BB5C0] to-transparent opacity-80" />
 
             <AnimatePresence mode="wait">
               {submitted ? (
@@ -172,14 +234,14 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     transition={{ type: "spring", stiffness: 420, damping: 20, delay: 0.05 }}
-                    className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
+                    className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                   >
                     <Check className="h-6 w-6" strokeWidth={2.5} />
                   </motion.div>
-                  <h3 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                    Team created & scheduled
+                  <h3 className="text-base font-semibold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
+                    Team created &amp; scheduled
                   </h3>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="mt-1 text-xs text-[#526270] dark:text-[#8FA3AD]">
                     {deadlineTitle} is now on your shared IST calendar.
                   </p>
                 </motion.div>
@@ -189,36 +251,39 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="p-6"
+                  className="p-5 sm:p-6"
                 >
                   {/* Header */}
-                  <div className="mb-6 flex items-start justify-between gap-4">
+                  <div className="mb-5 flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
                       <motion.div
                         initial={{ rotate: -8, scale: 0.85 }}
                         animate={{ rotate: 0, scale: 1 }}
                         transition={{ type: "spring", stiffness: 400, damping: 24 }}
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#5BB5C0]/30 bg-[#5BB5C0]/10 text-[#0284C7] dark:text-[#5BB5C0]"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0E7490]/25 bg-[#0E7490]/10 text-[#0E7490] dark:border-[#5BB5C0]/30 dark:bg-[#5BB5C0]/10 dark:text-[#5BB5C0]"
                       >
                         <Sparkles className="h-4 w-4" />
                       </motion.div>
                       <div>
                         <h2
                           id="create-team-heading"
-                          className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100"
+                          className="text-base font-semibold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]"
                         >
-                          Create Team & Deadline
+                          Create Team &amp; Deadline
                         </h2>
-                        <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                        <p className="mt-0.5 text-xs text-[#526270] dark:text-[#8FA3AD]">
                           Launch a squad and pin its key milestone to your calendar.
                         </p>
                       </div>
                     </div>
                     <button
                       type="button"
-                      onClick={resetAndClose}
+                      onClick={() => {
+                        playClick();
+                        resetAndClose();
+                      }}
                       aria-label="Close modal"
-                      className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#132024] dark:hover:text-[#5BB5C0] cursor-pointer"
+                      className="rounded-lg p-1.5 text-[#526270] transition-colors hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#111B1F] dark:hover:text-[#5BB5C0] cursor-pointer"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -233,13 +298,14 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                       className="space-y-1.5"
                     >
                       <label htmlFor="ct-name" className={LABEL_CLASS}>
-                        <Users className="h-3 w-3 text-[#5BB5C0]" />
-                        Team Name <span className="text-rose-400">*</span>
+                        <Users className="h-3 w-3 text-[#0E7490] dark:text-[#5BB5C0]" />
+                        Team Name <span className="text-rose-500 dark:text-rose-400">*</span>
                       </label>
                       <input
                         id="ct-name"
                         type="text"
                         required
+                        autoFocus
                         value={teamName}
                         onChange={(e) => setTeamName(e.target.value)}
                         placeholder="Enter team name"
@@ -256,8 +322,8 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                     >
                       <div className="space-y-1.5">
                         <label htmlFor="ct-title" className={LABEL_CLASS}>
-                          <Flag className="h-3 w-3 text-[#5BB5C0]" />
-                          Deadline Title <span className="text-rose-400">*</span>
+                          <Flag className="h-3 w-3 text-[#0E7490] dark:text-[#5BB5C0]" />
+                          Deadline Title <span className="text-rose-500 dark:text-rose-400">*</span>
                         </label>
                         <input
                           id="ct-title"
@@ -273,21 +339,22 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <label htmlFor="ct-date" className={LABEL_CLASS}>
-                            <Calendar className="h-3 w-3 text-[#5BB5C0]" />
-                            Deadline Date <span className="text-rose-400">*</span>
+                            <Calendar className="h-3 w-3 text-[#0E7490] dark:text-[#5BB5C0]" />
+                            Deadline Date <span className="text-rose-500 dark:text-rose-400">*</span>
                           </label>
                           <AnimatePresence>
                             {countdownLabel && countdownLabel.days !== null && (
                               <motion.span
+                                key={countdownLabel.text}
                                 initial={{ opacity: 0, scale: 0.85 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.85 }}
-                                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium ${
+                                className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium whitespace-nowrap ${
                                   countdownLabel.days < 0
-                                    ? "bg-rose-500/15 text-rose-400"
+                                    ? "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-300"
                                     : countdownLabel.days <= 3
-                                    ? "bg-amber-500/15 text-amber-400"
-                                    : "bg-[#5BB5C0]/15 text-[#0284C7] dark:text-[#5BB5C0]"
+                                    ? "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                                    : "border-[#0E7490]/25 bg-[#0E7490]/10 text-[#0E7490] dark:border-[#5BB5C0]/25 dark:bg-[#5BB5C0]/10 dark:text-[#5BB5C0]"
                                 }`}
                               >
                                 {countdownLabel.text}
@@ -301,7 +368,7 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                           required
                           value={deadlineDate}
                           onChange={(e) => setDeadlineDate(e.target.value)}
-                          className={`${INPUT_CLASS} h-10 px-3.5 font-mono text-xs dark:[color-scheme:dark]`}
+                          className={`${INPUT_CLASS} h-10 px-3.5 font-mono text-xs [color-scheme:light] dark:[color-scheme:dark]`}
                         />
                       </div>
                     </motion.div>
@@ -314,15 +381,18 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                       className="space-y-1.5"
                     >
                       <label htmlFor="ct-members" className={LABEL_CLASS}>
-                        <UserPlus className="h-3 w-3 text-[#5BB5C0]" />
+                        <UserPlus className="h-3 w-3 text-[#0E7490] dark:text-[#5BB5C0]" />
                         Team Members
                         {members.length > 0 && (
-                          <span className="ml-auto font-mono text-[10px] text-[#5BB5C0]">
+                          <span className="ml-auto font-mono text-[10px] text-[#0E7490] dark:text-[#5BB5C0]">
                             {members.length} added
                           </span>
                         )}
                       </label>
-                      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50/80 p-2 transition-all focus-within:border-[#5BB5C0] focus-within:ring-2 focus-within:ring-[#5BB5C0]/20 dark:border-[#1E3137] dark:bg-[#0D1417] dark:focus-within:border-[#5BB5C0]/80 dark:focus-within:ring-[#5BB5C0]/15">
+                      <div
+                        onClick={() => memberInputRef.current?.focus()}
+                        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#DCE3E7] bg-[#F6F8F9] p-2 transition-all cursor-text focus-within:border-[#0E7490] focus-within:bg-[#FFFFFF] focus-within:ring-2 focus-within:ring-[#0E7490]/20 dark:border-[#182A30] dark:bg-[#111B1F] dark:focus-within:border-[#5BB5C0] dark:focus-within:bg-[#0B1114] dark:focus-within:ring-[#5BB5C0]/20"
+                      >
                         <AnimatePresence>
                           {members.map((name) => (
                             <motion.span
@@ -331,17 +401,20 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                               animate={{ opacity: 1, scale: 1 }}
                               exit={{ opacity: 0, scale: 0.75 }}
                               transition={{ type: "spring", stiffness: 450, damping: 26 }}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#5BB5C0]/25 bg-[#5BB5C0]/10 pl-1.5 pr-1 py-0.5 text-[11px] font-medium text-zinc-800 dark:text-[#A5DCE3]"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#0E7490]/25 bg-[#EEF3F5] pl-1.5 pr-1 py-0.5 text-[11px] font-medium text-[#0F172A] dark:border-[#5BB5C0]/25 dark:bg-[#111B1F] dark:text-[#5BB5C0]"
                             >
-                              <span className="flex h-4 w-4 items-center justify-center rounded-md bg-[#5BB5C0]/25 font-mono text-[9px] font-semibold uppercase text-zinc-900 dark:text-white">
+                              <span className="flex h-4 w-4 items-center justify-center rounded-md bg-[#0E7490]/15 font-mono text-[9px] font-semibold uppercase text-[#0E7490] dark:bg-[#5BB5C0]/20 dark:text-[#F1F5F9]">
                                 {name.slice(0, 1)}
                               </span>
                               {name}
                               <button
                                 type="button"
-                                onClick={() => removeMember(name)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeMember(name);
+                                }}
                                 aria-label={`Remove ${name}`}
-                                className="rounded p-0.5 text-zinc-500 hover:bg-black/10 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                                className="rounded p-0.5 text-[#526270] transition-colors hover:bg-[#DCE3E7] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#182A30] dark:hover:text-[#F1F5F9] cursor-pointer"
                               >
                                 <X className="h-2.5 w-2.5" />
                               </button>
@@ -349,6 +422,7 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                           ))}
                         </AnimatePresence>
                         <input
+                          ref={memberInputRef}
                           id="ct-members"
                           type="text"
                           value={memberDraft}
@@ -360,10 +434,10 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                               ? "Type a name & press Enter..."
                               : "Add another..."
                           }
-                          className="min-w-[140px] flex-1 bg-transparent px-1.5 py-1 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                          className="min-w-[140px] flex-1 bg-transparent px-1.5 py-1 text-xs text-[#0F172A] placeholder:text-[#526270]/60 focus:outline-none dark:text-[#F1F5F9] dark:placeholder:text-[#8FA3AD]/60"
                         />
                       </div>
-                      <p className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                      <p className="text-[10px] text-[#526270] dark:text-[#8FA3AD]">
                         Press Enter or comma to add each teammate.
                       </p>
                     </motion.div>
@@ -376,7 +450,7 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                       className="space-y-1.5"
                     >
                       <label htmlFor="ct-notes" className={LABEL_CLASS}>
-                        <FileText className="h-3 w-3 text-[#5BB5C0]" />
+                        <FileText className="h-3 w-3 text-[#0E7490] dark:text-[#5BB5C0]" />
                         Notes
                       </label>
                       <textarea
@@ -394,9 +468,9 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.2, duration: 0.22 }}
-                      className="flex items-center justify-between gap-3 border-t border-zinc-200 pt-4 dark:border-[#1B2C31]"
+                      className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCE3E7] pt-4 dark:border-[#182A30]"
                     >
-                      <span className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                      <span className="font-mono text-[10px] text-[#526270] dark:text-[#8FA3AD]">
                         Timezone: Asia/Kolkata (IST)
                       </span>
                       <div className="flex items-center gap-2">
@@ -408,7 +482,12 @@ export function CreateTeamModal({ open, onClose }: CreateTeamModalProps) {
                         >
                           Cancel
                         </Button>
-                        <Button type="submit" size="sm" variant="primary">
+                        <Button
+                          type="submit"
+                          size="sm"
+                          variant="primary"
+                          disabled={!canSubmit}
+                        >
                           <Plus className="h-3.5 w-3.5" />
                           Create Team
                         </Button>

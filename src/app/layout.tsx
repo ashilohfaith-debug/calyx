@@ -34,7 +34,7 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-white text-zinc-900">
+      <body className="min-h-full bg-[#F6F8F9] text-[#0F172A] dark:bg-[#050809] dark:text-[#F1F5F9] transition-colors duration-200">
         <MotionConfig reducedMotion="user">
           <CalyxStoreProvider>{children}</CalyxStoreProvider>
         </MotionConfig>

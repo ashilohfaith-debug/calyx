@@ -42,28 +42,28 @@ export function Modal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/30 dark:bg-black/70 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#0F172A]/30 dark:bg-black/70 backdrop-blur-[2px]"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.97, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 6 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className={`relative z-10 w-full ${maxWidth} rounded-2xl border border-zinc-200 bg-white dark:border-[#1B2C31] dark:bg-[#0A0E10] p-5 shadow-2xl`}
+            className={`relative z-10 w-full ${maxWidth} rounded-2xl border border-[#DCE3E7] bg-white dark:border-[#182A30] dark:bg-[#0B1114] p-5 shadow-2xl`}
           >
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                <h2 className="text-sm font-semibold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>
+                  <p className="mt-0.5 text-xs text-[#526270] dark:text-[#8FA3AD]">{subtitle}</p>
                 )}
               </div>
               <button
                 onClick={onClose}
                 aria-label="Close modal"
-                className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-[#131E22] dark:hover:text-cyan-300 cursor-pointer"
+                className="rounded-lg p-1.5 text-[#526270] transition-colors hover:bg-[#EEF3F5] hover:text-[#0F172A] dark:text-[#8FA3AD] dark:hover:bg-[#111B1F] dark:hover:text-[#5BB5C0] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
